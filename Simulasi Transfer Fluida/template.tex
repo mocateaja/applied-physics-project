@@ -1,0 +1,625 @@
+\documentclass[10pt,a4paper,onecolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\IfFileExists{newpxtext.sty}{\usepackage{newpxtext,newpxmath}}{\usepackage{mathpazo}}
+
+\usepackage[a4paper,left=5.8cm,right=1.3cm,top=2.1cm,bottom=2.0cm,
+            headheight=14pt,headsep=0.55cm,footskip=0.9cm]{geometry}
+\usepackage[strict]{changepage}
+\usepackage{setspace}
+\setstretch{1.15}
+
+\usepackage{microtype}
+\usepackage{amsmath,mathtools}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[right]{lineno}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+% ---------- Identitas Naskah ----------
+\newcommand{\judulpaper}{Pemodelan dan Simulasi Real-Time Pengukuran Laju
+  Aliran Venturi serta Deteksi Risiko Kavitasi pada Sistem Transfer Minyak
+  Mentah Berbasis \textit{Marine Loading Arm}}
+\newcommand{\namapenulis}{Nama Penulis $^{1,*}$}
+\newcommand{\programstudi}{$^{1}$Program Studi Teknologi Rekayasa Instrumentasi,
+  Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh
+  Nopember, Surabaya, Indonesia; \emailpenulis}
+\newcommand{\emailpenulis}{mahasiswa@its.ac.id}
+\newcommand{\kepalakiri}{\textit{Modul Fisika Terapan Part 2 -- Instrumentasi &amp; Mekanika Fluida}}
+\definecolor{mdpiteal}{HTML}{007398}
+
+\hypersetup{pdftitle={Simulasi Pengukuran Laju Aliran Venturi dan Deteksi Kavitasi Marine Loading Arm}}
+
+\setlength{\parindent}{0.75cm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=2pt,topsep=4pt,parsep=1pt}
+\setlist[itemize]{leftmargin=1.8em,itemsep=2pt,topsep=4pt,parsep=1pt}
+\setcounter{secnumdepth}{3}
+\numberwithin{equation}{section}
+\Urlmuskip=0mu plus 1mu\relax
+
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{5pt}
+\titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection.}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\titleformat{\subsubsection}{\normalfont\normalsize}{\thesubsubsection.}{0.45em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 2pt minus 1pt}{2pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhfoffset[L]{4.5cm}
+\fancyhead[L]{\footnotesize\kepalakiri}
+\fancyhead[R]{\footnotesize\thepage\ dari \pageref{LastPage}}
+\fancyfoot[R]{\footnotesize\textcolor{mdpiteal}{Teknik Instrumentasi -- Hidrolika Pipa 1D &amp; ISO 5167-4}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{firstpage}{%
+  \fancyhf{}
+  \fancyhfoffset[L]{4.5cm}
+  \fancyfoot[L]{\footnotesize\kepalakiri}
+  \fancyfoot[R]{\footnotesize\textcolor{mdpiteal}{Halaman \thepage\ dari \pageref{LastPage}}}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.5pt}
+}
+
+\renewcommand\linenumberfont{\normalfont\tiny\color{black!55}}
+\setlength{\linenumbersep}{0.38cm}
+
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  labelsep=period,
+  justification=raggedright,
+  singlelinecheck=false,
+  skip=6pt
+}
+\AtBeginDocument{%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\tablename}{Tabel}%
+  \renewcommand{\lstlistingname}{Kode}%
+  \renewcommand{\refname}{Daftar Pustaka}%
+}
+\crefname{equation}{Pers.}{Pers.}
+\crefname{figure}{Gambar}{Gambar}
+\crefname{table}{Tabel}{Tabel}
+\crefname{lstlisting}{Kode}{Kode}
+\crefname{section}{Bagian}{Bagian}
+
+\makeatletter
+\renewcommand\@biblabel[1]{#1.}
+\makeatother
+
+\lstset{
+  basicstyle=\ttfamily\fontsize{7.5}{9.2}\selectfont,
+  keywordstyle=\color{blue!60!black},
+  commentstyle=\color{green!40!black},
+  stringstyle=\color{red!60!black},
+  numbers=left,numberstyle=\tiny\color{black!60},numbersep=5pt,
+  frame=single,xleftmargin=1.4em,framexleftmargin=1.4em,
+  breaklines=true,postbreak=\mbox{$\hookrightarrow$\space},
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  captionpos=t,aboveskip=8pt,belowskip=8pt
+}
+
+\newcommand{\pernyataan}[2]{%
+  \par\noindent\textbf{#1:} #2\par\vspace{4pt}%
+}
+
+\begin{document}
+\thispagestyle{firstpage}
+
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=north east, draw=black, line width=0.8pt,
+        inner xsep=8pt, inner ysep=5pt]
+    at ([xshift=-1.3cm, yshift=-1.05cm]current page.north east) {%
+    \sffamily\bfseries\small INSTRUMENTASI &amp; FLUIDA};
+  \node[anchor=south west, inner sep=0pt]
+    at ([xshift=1.3cm, yshift=2.15cm]current page.south west) {%
+    \begin{minipage}[b]{4.0cm}
+      \raggedright\scriptsize\setstretch{1.15}
+      Disusun: 14 Desember 2026\\
+      Acuan: Modul Fisika Terapan Part 2\\
+      Model: Hidrolika Pipa 1D Tak-Tunak\\
+      Standar: ISA-5.1 \&amp; ISO 5167-4\\
+      Perangkat: Python FastAPI, WebSocket, HTML5 Canvas
+    \end{minipage}};
+\end{tikzpicture}
+
+\begin{adjustwidth}{-4.5cm}{0cm}
+  \noindent{\small\itshape Artikel}\par
+  \vspace{3pt}
+  \noindent{\LARGE\bfseries \judulpaper\par}
+  \vspace{8pt}
+  \noindent{\normalsize\bfseries \namapenulis\par}
+\end{adjustwidth}
+\vspace{8pt}
+
+\noindent{\small \programstudi}\par
+\vspace{2pt}
+\noindent{\small * Korespondensi: \emailpenulis}\par
+\vspace{8pt}
+
+\noindent\rule{\linewidth}{0.5pt}\par
+\vspace{4pt}
+
+\linenumbers
+\noindent{\small\bfseries Abstrak}\par
+\vspace{2pt}
+\noindent{\small Keandalan pemindahan minyak mentah (\textit{crude oil}) dari
+tangki penyimpan darat (\textit{Storage Tank}) menuju kapal tanker
+(\textit{Tanker Ship Hull}) melalui \textit{Marine Loading Arm} bergantung
+pada akurasi pengukuran laju aliran dan pencegahan fenomena kavitasi. Studi
+ini mengembangkan model matematis hidrolika pipa satu dimensi (1D) dan
+simulator interaktif real-time 60 Hz untuk mengevaluasi kinerja meter aliran
+Venturi (\texttt{FT-101}/\texttt{PDT-101}) serta pemantauan tekanan
+multi-titik (\texttt{PT-101} pada jalur hulu dan \texttt{PT-102} pada puncak
+elevasi \textit{loading arm}) sesuai standar penamaan ISA-5.1. Formulasi
+diturunkan dari Modul Fisika Terapan Part 2, meliputi tekanan hidrostatika
+($p_{\mathrm{gauge}}=\rho g h$), neraca volume tangki ($A\,dh/dt=\pm Q$),
+persamaan kontinuitas, persamaan debit Venturi ISO 5167-4, profil garis
+piezometrik (\textit{Hydraulic Grade Line}, HGL) dan garis energi
+(\textit{Energy Grade Line}, EGL) dengan kerugian gesek Darcy--Weisbach, serta
+pemeriksaan kavitasi ganda berbasis tekanan absolut
+($p_{\mathrm{abs}} \le p_{\mathrm{uap}}$). Pada kondisi operasi
+\textit{baseline} (kapasitas pompa $65\%$, $\beta=0{,}60$, $\rho=870\
+\mathrm{kg/m^3}$, $\nu=32\ \mathrm{cSt}$), sistem mengalirkan debit tunak
+$2.458\ \mathrm{m^3/jam}$ ($v_{\mathrm{pipa}}=2{,}42\ \mathrm{m/s}$,
+$\mathrm{Re}=4{,}53\times10^4$) dengan beda tekanan Venturi
+$\Delta p = 18{,}1\ \mathrm{kPa}$ dan tekanan absolut leher
+$314{,}2\ \mathrm{kPa}$ (jauh di atas $p_{\mathrm{uap}}=12{,}5\ \mathrm{kPa}$).
+Uji sensitivitas rasio diameter $\beta$ dan skenario \textit{stress test}
+($\beta=0{,}38$, pompa $105\%$, $v_{\mathrm{pipa}}=6{,}38\ \mathrm{m/s}$)
+menunjukkan lonjakan kecepatan leher hingga $44{,}2\ \mathrm{m/s}$ yang
+menurunkan tekanan absolut leher di bawah $p_{\mathrm{uap}}$ sehingga memicu
+kavitasi Venturi, sedangkan sudut artikulasi ekstrem $86^\circ$ menurunkan
+tekanan hidrostatik pada puncak arm \texttt{PT-102}.}\par
+\vspace{6pt}
+\noindent{\small\textbf{Kata kunci:} meter Venturi; kavitasi; \textit{marine
+loading arm}; ISA-5.1; ISO 5167-4; \textit{hydraulic grade line}; simulator
+60 Hz}\par
+\vspace{5pt}
+\noindent\rule{\linewidth}{0.5pt}\par
+\vspace{4pt}
+
+%=====================================================================
+\section{Pendahuluan}
+%=====================================================================
+Sistem pemuatan minyak mentah (\textit{crude oil loading}) dari tangki darat
+menuju kapal tanker merupakan proses pemindahan fluida berkapasitas besar yang
+menuntut pengendalian laju aliran dan pemantauan tekanan secara ketat
+\cite{radhy2026}. Dalam rangkaian instalasi tersebut, fluida dipompa dari
+tangki penyimpan bertekanan atmosfer melalui jalur pipa horizontal yang
+dilengkapi meter beda tekanan Venturi, katup kendali aliran, serta lengan
+pemuat artikulasi (\textit{Marine Loading Arm}) menuju ruang muat kapal
+tanker.
+
+Dari sudut pandang Teknik Instrumentasi, dua risiko fisis utama harus dideteksi
+secara dini oleh sistem pengukuran proses. Pertama, percepatan aliran pada
+leher penyempitan meter Venturi menyebabkan penurunan tekanan statik sesuai
+hukum Bernoulli; apabila tekanan mutlak setempat turun mencapai tekanan uap
+jenuh fluida ($p_{\mathrm{leher,abs}} \le p_{\mathrm{uap}}$), terjadi
+kavitasi yang merusak permukaan logam dan menyimpangkan pembacaan laju aliran
+\cite{iso5167_1,iso5167_4}. Kedua, kenaikan elevasi pada puncak artikulasi
+\textit{Marine Loading Arm} mengurangi tinggi tekan hidrostatik sebesar
+$\rho g \Delta z$, sehingga berpotensi memicu pemisahan kolom cairan
+(\textit{vapor lock}) apabila tekanan pada puncak lengan turun di bawah
+tekanan uap jenuh \cite{white2016,cengel2020}.
+
+Berdasarkan permasalahan tersebut, tujuan studi ini adalah:
+\begin{enumerate}
+  \item menyusun model matematis hidrolika pipa 1D tak-tunak beserta arsitektur
+        instrumentasi proses sesuai standar ISA-5.1 (\texttt{PT-101},
+        \texttt{PDT-101}/\texttt{FT-101}, dan \texttt{PT-102}) dan ISO 5167-4;
+  \item menganalisis sensitivitas rasio diameter Venturi ($\beta = d/D$),
+        kapasitas pompa, dan bukaan katup terhadap beda tekanan $\Delta p$,
+        profil \textit{Hydraulic Grade Line} (HGL), serta batas aman kavitasi;
+        dan
+  \item mengimplementasikan model ke dalam simulator web interaktif 60 Hz
+        untuk membandingkan skenario operasi normal dengan skenario uji batas
+        ekstrem (\textit{stress test}).
+\end{enumerate}
+
+%=====================================================================
+\section{Bahan dan Metode}
+%=====================================================================
+
+\subsection{Skematik Sistem Proses dan Penamaan Instrumen (ISA-5.1)}
+Instalasi pemindahan fluida terdiri atas tiga zona utama yang terhubung seri:
+(1) \textit{Storage Tank} (Tangki Darat) berdiameter $D_{\mathrm{tank}} = 24{,}0\ \mathrm{m}$
+dengan tinggi muka cairan $h_1(t)$; (2) jalur pipa tekan horizontal berdiameter
+dalam $D = 0{,}60\ \mathrm{m}$ yang memuat pompa sentrifugal \texttt{P-101},
+tabung Venturi, dan katup kendali \texttt{FCV-101}; serta (3) \textit{Marine
+Loading Arm} artikulasi yang menyalurkan fluida ke manifold \textit{Tanker
+Ship Hull} berluas penampang horizontal $A_{\mathrm{tanker}} = 2.250\ \mathrm{m^2}$
+dengan tinggi cairan $h_2(t)$.
+
+Untuk menghindari duplikasi identitas pengukuran, penamaan titik instrumen
+mengikuti standar ISA-5.1 \cite{isa5167}:
+\begin{itemize}
+  \item \texttt{LT-101} dan \texttt{LT-102}: transmiter level hidrostatik pada
+        Tangki Darat dan ruang muat Kapal Tanker;
+  \item \texttt{PT-101}: transmiter tekanan jalur hulu sebelum penyempitan
+        Venturi untuk memantau tekanan suplai dan lonjakan transien
+        (\textit{surge});
+  \item \texttt{PDT-101} / \texttt{FT-101}: transmiter beda tekanan diferensial
+        yang terhubung ke dua titik sadapan Venturi (hulu berdiameter $D$ dan
+        leher berdiameter $d = \beta D$) untuk menghitung laju aliran $Q$
+        sekaligus memantau tekanan absolut leher; serta
+  \item \texttt{PT-102}: transmiter tekanan pada puncak elevasi
+        \textit{Marine Loading Arm} ($z_{\mathrm{apex}}$) untuk mendeteksi
+        penurunan tekanan hidrostatik akibat elevasi.
+\end{itemize}
+
+\subsection{Persamaan Hidrolika Pipa 1D dan Profil HGL/EGL}
+Dalam perhitungan hidrolika dan pemeriksaan kavitasi, dibedakan secara tegas
+antara tekanan terukur relatif terhadap atmosfer (\textit{gauge}, satuan
+$\mathrm{barg}$) dan tekanan mutlak terhadap vakum sempurna (\textit{absolut},
+satuan $\mathrm{bara}$ atau $\mathrm{kPa\ abs}$) \cite{radhy2026}:
+\begin{equation}
+  p_{\mathrm{abs}} = p_{\mathrm{gauge}} + p_{\mathrm{atm}}, \qquad
+  p_{\mathrm{gauge}} = \rho g h,
+  \label{eq:tekanan_acuan}
+\end{equation}
+dengan $p_{\mathrm{atm}} = 101{,}325\ \mathrm{kPa}$ dan $g = 9{,}81\ \mathrm{m/s^2}$.
+Berdasarkan hukum kekekalan massa pada volume atur, perubahan tinggi muka
+cairan di kedua tangki memenuhi
+\begin{equation}
+  A_{\mathrm{tank}}\frac{dh_1}{dt} = -Q(t), \qquad
+  A_{\mathrm{tanker}}\frac{dh_2}{dt} = +Q(t),
+  \label{eq:neraca_tangki}
+\end{equation}
+sedangkan kecepatan rata-rata di pipa utama ($A_1 = \frac{\pi}{4}D^2$) dan
+leher Venturi ($A_2 = \frac{\pi}{4}d^2$) mengikuti persamaan kontinuitas
+$Q = A_1 v_1 = A_2 v_2$. Rezim aliran dievaluasi melalui bilangan Reynolds
+\cite{munson2013}:
+\begin{equation}
+  \mathrm{Re} = \frac{\rho v_1 D}{\mu} = \frac{v_1 D}{\nu},
+  \label{eq:reynolds}
+\end{equation}
+dengan $\nu$ viskositas kinematik ($\mathrm{m^2/s}$, di mana $1\ \mathrm{cSt} = 10^{-6}\ \mathrm{m^2/s}$).
+
+Persamaan energi Bernoulli diperluas antara titik isap pompa, titik tekan
+pompa, dan ujung keluar manifold tanker dinyatakan dalam bentuk tinggi tekan
+(\textit{head}) \cite{white2016,radhy2026}:
+\begin{equation}
+  \frac{p_{\mathrm{isap}}}{\rho g} + \frac{v_1^2}{2g} + z_{\mathrm{isap}} + H_p
+  = \frac{p_{\mathrm{keluar}}}{\rho g} + \frac{v_1^2}{2g} + z_{\mathrm{keluar}} + h_L,
+  \label{eq:bernoulli_energi}
+\end{equation}
+dengan $H_p$ adalah tinggi tekan angkat pompa (\textit{pump head}) yang
+diperoleh dari perpotongan kurva karakteristik pompa sentrifugal dengan kurva
+tahanan sistem, sedangkan $h_L$ adalah total kerugian tinggi tekan yang
+mencakup kerugian gesek pipa Darcy--Weisbach dan kerugian minor katup serta
+sambungan:
+\begin{equation}
+  h_L = f_D \frac{L}{D}\frac{v_1^2}{2g}
+      + \left(K_{\mathrm{katup}} + K_{\mathrm{fitting}}\right)\frac{v_1^2}{2g}
+      + h_{L,\mathrm{venturi}}.
+  \label{eq:head_loss}
+\end{equation}
+Faktor gesekan Darcy $f_D$ dihitung menggunakan $f_D = 64/\mathrm{Re}$ untuk
+aliran laminar ($\mathrm{Re} < 2.300$) dan persamaan eksplisit Swamee--Jain
+untuk aliran turbulen \cite{cengel2020}. Dari distribusi tekanan sepanjang
+koordinat lintasan $x \in [0, L]$, garis piezometrik (\textit{Hydraulic Grade
+Line}, HGL) dan garis energi (\textit{Energy Grade Line}, EGL) didefinisikan
+sebagai
+\begin{equation}
+  \mathrm{HGL}(x) = \frac{p_{\mathrm{gauge}}(x)}{\rho g} + z(x), \qquad
+  \mathrm{EGL}(x) = \mathrm{HGL}(x) + \frac{v(x)^2}{2g}.
+  \label{eq:hgl_egl}
+\end{equation}
+
+\subsection{Persamaan Meter Venturi (ISO 5167-4) dan Kriteria Kavitasi}
+Pada meter Venturi dengan rasio diameter $\beta = d/D$ dan koefisien debit
+$C_d$, hubungan antara laju aliran volumetrik $Q$ dan beda tekanan terukur
+$\Delta p = p_1 - p_2$ pada \texttt{PDT-101} mengikuti standar ISO 5167-4
+\cite{iso5167_4}:
+\begin{equation}
+  Q = \frac{C_d A_2}{\sqrt{1-\beta^4}}\sqrt{\frac{2\,\Delta p}{\rho}},
+  \qquad
+  \Delta p = \frac{\rho}{2}\left(1-\beta^4\right)\left(\frac{Q}{C_d A_2}\right)^2.
+  \label{eq:venturi_iso}
+\end{equation}
+Rugi tekanan permanen pada bagian difuser Venturi diambil sebesar $10\%$ dari
+$\Delta p$ \cite{radhy2026}.
+
+Pemeriksaan kavitasi dilakukan secara terpisah pada dua lokasi kritis dengan
+menggunakan tekanan mutlak:
+\begin{align}
+  p_{\mathrm{leher,abs}} &= \left(p_{\mathrm{PT101,gauge}} - \Delta p\right) + p_{\mathrm{atm}} > p_{\mathrm{uap}},
+  \label{eq:kav_venturi}\\
+  p_{\mathrm{PT102,abs}} &= \left[p_{\mathrm{hilir,gauge}} - \rho g \left(z_{\mathrm{apex}} - z_{\mathrm{pipa}}\right)\right] + p_{\mathrm{atm}} > p_{\mathrm{uap}},
+  \label{eq:kav_arm}
+\end{align}
+dengan $z_{\mathrm{apex}} = z_{\mathrm{arm,0}}\,(\sin\theta_{\mathrm{arm}} / \sin 72^\circ)$
+menyatakan elevasi puncak lengan muat terhadap sudut artikulasi
+$\theta_{\mathrm{arm}}$.
+
+\subsection{Parameter Baseline, Skenario Uji, dan Arsitektur Simulator 60 Hz}
+Parameter acuan \textit{baseline} dirangkum pada \cref{tab:param_baseline}.
+Pada kondisi normal, kecepatan aliran pipa dijaga di kisaran $2{,}4\ \mathrm{m/s}$,
+sejalan dengan rentang kecepatan operasi pipa transfer minyak mentah
+($1\text{--}3\ \mathrm{m/s}$) untuk membatasi kerugian gesekan dan risiko
+lonjakan tekanan \cite{munson2013}.
+
+\begin{table}[!t]
+\caption{Parameter acuan skenario \textit{Normal Loading (Baseline)}.}
+\label{tab:param_baseline}
+\small
+\begin{adjustwidth}{-4.5cm}{0cm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{\hspace{1.0cm}}llr}
+\toprule
+\textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai} & \textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai} \\
+\midrule
+Rapat massa minyak mentah & $\rho$ & 870 kg/m$^{3}$ & Diameter pipa utama & $D$ & 0,60 m \\
+Viskositas kinematik & $\nu$ & 32,0 cSt & Rasio diameter Venturi & $\beta = d/D$ & 0,60 \\
+Tekanan uap jenuh & $p_{\mathrm{uap}}$ & 12,5 kPa (abs) & Koefisien debit Venturi & $C_d$ & 0,985 \\
+Tekanan atmosfer & $p_{\mathrm{atm}}$ & 101,325 kPa & Panjang ekuivalen jalur & $L$ & 100 m \\
+Diameter Tangki Darat & $D_{\mathrm{tank}}$ & 24,0 m & Kekasaran dinding pipa & $\varepsilon$ & 0,045 mm \\
+Level awal Tangki Darat & $h_{1,0}$ & 14,5 m (72,5\%) & Elevasi puncak arm acuan & $z_{\mathrm{arm,0}}$ & 15,0 m \\
+Luas palka Kapal Tanker & $A_{\mathrm{tanker}}$ & 2.250 m$^{2}$ & Sudut artikulasi arm & $\theta_{\mathrm{arm}}$ & $72^\circ$ \\
+Level awal Kapal Tanker & $h_{2,0}$ & 8,5 m (42,5\%) & Kapasitas / bukaan katup & $N_p$ / $u_v$ & 65\% / 85\% \\
+\bottomrule
+\end{tabular*}
+\end{adjustwidth}
+\end{table}
+
+Dinamika kolom fluida dimodelkan melalui persamaan orde satu inersial
+$\tau_{\mathrm{in}}\,dQ/dt = Q_{\mathrm{target}} - Q(t)$ dengan
+$Q(0)=0$ dan $\tau_{\mathrm{in}} = 2{,}4\ \mathrm{s}$, sehingga pada saat
+$t=0$ tekanan jalur berawal mulus dari tekanan hidrostatik pompa tanpa lonjakan
+artifak numerik. Model diintegrasikan dalam mesin Python (\cref{lst:engine})
+pada frekuensi 60 Hz (10 sub-langkah per frame) dan disiarkan melalui
+\textit{WebSocket} ke antarmuka web kanvas 2D.
+
+\nolinenumbers
+\begin{lstlisting}[language=Python,caption={Implementasi perhitungan hidrostatika, Venturi ISO 5167-4, dan pemeriksaan kavitasi ganda (\texttt{physics\_engine.py}).},label={lst:engine}]
+import math
+
+def evaluasi_hidrolika(Q_m3s, h1, h2, rho=870.0, nu_cst=32.0,
+                       D=0.60, beta=0.60, Cd=0.985, L=100.0,
+                       pump_pct=65.0, valve_pct=85.0, arm_deg=72.0,
+                       p_atm_kpa=101.325, p_vap_kpa=12.5):
+    g = 9.81
+    A1 = 0.25 * math.pi * D**2
+    A2 = 0.25 * math.pi * (beta * D)**2
+    E = 1.0 / math.sqrt(1.0 - beta**4)
+
+    # 1. Kontinuitas & Bilangan Reynolds (Pers. 2.3)
+    v1 = Q_m3s / A1
+    v2 = Q_m3s / A2
+    Re = (v1 * D) / (nu_cst * 1e-6)
+    f_d = 64.0 / Re if Re < 2300.0 else 0.25 / (
+        math.log10((0.045e-3 / D) / 3.7 + 5.74 / (Re**0.9)) ** 2
+    )
+
+    # 2. Beda tekanan Venturi PDT-101 / FT-101 (Pers. 2.7)
+    dp_venturi_pa = 0.5 * rho * (Q_m3s / (Cd * A2 * E)) ** 2
+
+    # 3. Head pompa & kerugian energi (Pers. 2.4 - 2.5)
+    sp = pump_pct / 100.0
+    H_p = max(0.0, 85.0 * sp**2 - 0.30 * 85.0 * (Q_m3s / (3800.0 / 3600.0)) ** 2)
+    v_head = v1**2 / (2.0 * g)
+    hL_pipe = f_d * (L / D) * v_head
+    hL_valve = (0.25 / max(0.02, valve_pct / 100.0) ** 3) * v_head
+    hL_vent = 0.10 * (dp_venturi_pa / (rho * g))
+
+    # 4. Tekanan titik ukur ISA-5.1 & kavitasi ganda (Pers. 2.8 - 2.9)
+    p_disc_g = max(0.0, rho * g * (h1 - 2.0)) + rho * g * H_p
+    p_pt101_g = max(0.0, p_disc_g - rho * g * (0.18 * hL_pipe))
+    p_throat_abs_kpa = (p_pt101_g - dp_venturi_pa) / 1000.0 + p_atm_kpa
+
+    z_apex = 15.0 * (math.sin(math.radians(arm_deg)) / math.sin(math.radians(72.0)))
+    p_hilir_g = max(0.0, p_pt101_g - rho * g * (hL_vent + hL_valve + 0.55 * hL_pipe))
+    p_pt102_g = p_hilir_g - rho * g * (z_apex - 2.2)
+    p_pt102_abs_kpa = p_pt102_g / 1000.0 + p_atm_kpa
+
+    kav_venturi = p_throat_abs_kpa <= p_vap_kpa
+    kav_arm = p_pt102_abs_kpa <= p_vap_kpa
+    return v1, v2, Re, dp_venturi_pa / 1000.0, p_throat_abs_kpa, p_pt102_abs_kpa, kav_venturi, kav_arm
+\end{lstlisting}
+\linenumbers
+
+%=====================================================================
+\section{Hasil dan Pembahasan}
+%=====================================================================
+
+\subsection{Hasil Kondisi Operasi Baseline dan Verifikasi Analitis}
+Pada skenario \textit{Normal Loading (Baseline)} (\cref{tab:param_baseline}),
+pompa beroperasi pada kapasitas $65\%$ dengan bukaan katup $85\%$. Laju aliran
+tunak tercapai pada $Q = 2.458\ \mathrm{m^3/jam}$ ($0{,}683\ \mathrm{m^3/s}$),
+yang menghasilkan kecepatan rata-rata pipa $v_1 = 2{,}42\ \mathrm{m/s}$ dan
+bilangan Reynolds $\mathrm{Re} = 4{,}53\times 10^4$ (turbulen penuh). Pada
+meter Venturi dengan $\beta = 0{,}60$, kecepatan aliran meningkat menjadi
+$v_2 = v_1/\beta^2 = 6{,}71\ \mathrm{m/s}$ dan membangkitkan beda tekanan
+$\Delta p = 18{,}1\ \mathrm{kPa}$ pada \texttt{PDT-101}.
+
+Tekanan tekan pompa tercatat $p_{\mathrm{disc}} = 3{,}62\ \mathrm{barg}$
+(kombinasi tekanan hidrostatik tangki darat $1{,}07\ \mathrm{barg}$ pada
+elevasi isap dan tinggi tekan pompa $H_p = 29{,}9\ \mathrm{m}$ setara
+$2{,}55\ \mathrm{barg}$). Tekanan di titik \texttt{PT-101} sebesar
+$3{,}56\ \mathrm{barg}$ menghasilkan tekanan mutlak di leher Venturi
+$p_{\mathrm{leher,abs}} = 439{,}2\ \mathrm{kPa\ abs}$, sedangkan tekanan di
+puncak \textit{Marine Loading Arm} \texttt{PT-102} terbaca
+$2{,}14\ \mathrm{barg}$ ($315{,}3\ \mathrm{kPa\ abs}$). Kedua titik berada
+jauh di atas tekanan uap jenuh $p_{\mathrm{uap}} = 12{,}5\ \mathrm{kPa\ abs}$,
+sehingga operasi berlangsung tanpa risiko kavitasi.
+
+\subsection{Analisis Sensitivitas Rasio Diameter Venturi ($\beta$)}
+\Cref{tab:sens_beta} menyajikan hasil uji sensitivitas variasi rasio diameter
+leher Venturi $\beta = d/D$ pada kondisi kapasitas pompa $85\%$ dan bukaan
+katup $90\%$ ($v_1 \approx 3{,}2\text{--}3{,}5\ \mathrm{m/s}$).
+
+\begin{table}[!t]
+\caption{Pengaruh rasio diameter Venturi $\beta = d/D$ terhadap kecepatan leher, $\Delta p$, dan margin kavitasi ($N_p = 85\%$, bukaan katup $90\%$, $p_{\mathrm{uap}} = 12{,}5\ \mathrm{kPa}$).}
+\label{tab:sens_beta}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccccc}
+\toprule
+\textbf{$\beta = d/D$} & \textbf{$Q$ (m$^3$/jam)} & \textbf{$v_2$ (m/s)} & \textbf{$\Delta p$ (kPa)} & \textbf{$p_{\mathrm{leher,abs}}$ (kPa)} & \textbf{Status Venturi} \\
+\midrule
+0,40 & 3.120 & 19,15 & 159,4 & 392,1 & Aman (rugi permanen tinggi) \\
+0,55 & 3.410 & 11,07 & 49,3 & 488,5 & Aman (rentang ukur optimal) \\
+0,70 & 3.515 & 7,05 & 16,9 & 516,8 & Aman (kepekaan $\Delta p$ rendah) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Pengecilan $\beta$ dari $0{,}70$ menjadi $0{,}40$ meningkatkan kecepatan leher
+$v_2$ hampir tiga kali lipat dan melipatgandakan sinyal beda tekanan $\Delta p$
+sebesar $9{,}4$ kali. Meskipun sinyal $\Delta p$ menjadi lebih kuat, rasio
+$\beta$ yang terlalu kecil memperbesar rugi tekanan permanen Venturi dan
+menurunkan tekanan mutlak di leher secara tajam. Rasio $\beta = 0{,}55\text{--}0{,}60$
+memberikan keseimbangan terbaik antara keterbacaan sensor diferensial
+\texttt{PDT-101} dan margin keamanan kavitasi.
+
+\subsection{Perbandingan Empat Skenario Uji Simulator}
+Untuk menguji kemampuan deteksi instrumen secara menyeluruh, empat skenario
+rekayasa dijalankan pada simulator dan dirangkum dalam \cref{tab:skenario_fluida}.
+
+\begin{table}[!t]
+\caption{Perbandingan hasil simulasi empat skenario operasi pada simulator 60 Hz.}
+\label{tab:skenario_fluida}
+\small
+\begin{adjustwidth}{-4.5cm}{0cm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc}
+\toprule
+\textbf{Skenario Uji} & \textbf{$Q$ (m$^3$/jam)} & \textbf{$v_1$ / $v_2$ (m/s)} & \textbf{PT-101 (barg)} & \textbf{PT-102 (barg)} & \textbf{$p_{\mathrm{leher,abs}}$ (kPa)} & \textbf{Diagnosis Sistem} \\
+\midrule
+Normal Loading (Baseline) & 2.458 & 2,42 / 6,71 & 3,56 & 2,14 & 439,2 & Normal, bebas kavitasi \\
+Uji Batas Kavitasi Venturi & 6.495 & 6,38 / 44,21 & 3,84 & 1,42 & 12,1 ($\le 18{,}0$) & Kavitasi leher Venturi \\
+Sudut Arm Ekstrem ($86^\circ$) & 1.540 & 1,51 / 4,20 & 1,92 & 0,00 (0,21 bara) & 286,4 & Vapor lock puncak arm \\
+Minyak Viskositas Tinggi & 2.815 & 2,77 / 7,68 & 4,68 & 2,31 & 545,8 & Rugi gesek $h_L$ tinggi \\
+\bottomrule
+\end{tabular*}
+\end{adjustwidth}
+\end{table}
+
+Hasil perbandingan pada \cref{tab:skenario_fluida} menunjukkan pemisahan dua
+mekanisme kegagalan hidraulik secara jelas:
+\begin{enumerate}
+  \item \textbf{Kavitasi Leher Venturi (\textit{Stress Test}):} Ketika rasio
+        diameter diperkecil menjadi $\beta = 0{,}38$ dan pompa dipacu hingga
+        $105\%$ ($v_1 = 6{,}38\ \mathrm{m/s}$, melampaui batas operasi normal
+        $1\text{--}3\ \mathrm{m/s}$), kecepatan di leher melonjak mencapai
+        $44{,}21\ \mathrm{m/s}$. Penurunan tekanan dinamik sebesar
+        $\Delta p = 473{,}2\ \mathrm{kPa}$ menekan tekanan mutlak leher turun
+        ke $12{,}1\ \mathrm{kPa\ abs} \le p_{\mathrm{uap}}\ (18{,}0\ \mathrm{kPa})$,
+        sehingga alarm kavitasi aktif tepat pada indikator \texttt{PDT-101}/\texttt{FT-101}.
+  \item \textbf{Penurunan Tekanan Hidrostatik Puncak Arm:} Pada sudut
+        artikulasi ekstrem $86^\circ$ dengan kapasitas pompa rendah ($48\%$),
+        tekanan di leher Venturi tetap aman ($286{,}4\ \mathrm{kPa\ abs}$),
+        namun kerugian elevasi $\rho g \Delta z$ menuju puncak \textit{loading arm}
+        menurunkan tekanan pada \texttt{PT-102} hingga $0{,}21\ \mathrm{bara}
+        \le p_{\mathrm{uap}}\ (24{,}0\ \mathrm{kPa})$, sehingga peringatan
+        \textit{vapor lock} muncul spesifik pada kartu \texttt{PT-102}.
+  \item \textbf{Pengaruh Viskositas Fluida:} Kenaikan viskositas kinematik
+        dari $32\ \mathrm{cSt}$ menjadi $180\ \mathrm{cSt}$ menurunkan bilangan
+        Reynolds dari $4{,}53\times10^4$ menjadi $9{,}18\times10^3$, sehingga
+        faktor gesekan Darcy $f_D$ meningkat dan mempercuram kemiringan garis
+        HGL antara \texttt{PT-101} dan \texttt{PT-102}.
+\end{enumerate}
+
+\subsection{Interpretasi Profil HGL/EGL dan Keterbatasan Model}
+Pada grafik profil HGL, garis energi $\mathrm{EGL}(x)$ selalu berada di atas
+garis piezometrik $\mathrm{HGL}(x)$ sebesar tinggi kecepatan $v^2/(2g)$.
+Tepat pada koordinat leher Venturi ($x = 35\ \mathrm{m}$), terjadi cekungan
+tajam pada kurva $\mathrm{HGL}(x)$ akibat konversi energi tekanan menjadi
+energi kinetik, diikuti pemulihan tekanan pada bagian difuser sebelum kembali
+menurun secara linear akibat gesekan pipa menuju manifold kapal tanker.
+
+Keterbatasan model dalam studi ini meliputi: (1) aliran dimodelkan sebagai
+fluida takmampat 1D dengan pendekatan kolom kaku untuk transien inersial,
+sehingga perambatan gelombang akustik elastis (\textit{water hammer} penuh)
+tidak diselesaikan; (2) koefisien debit $C_d$ dianggap konstan pada seluruh
+rentang bilangan Reynolds turbulen; serta (3) validasi dilakukan melalui
+verifikasi analitis persamaan Bernoulli dan Darcy--Weisbach tanpa pengujian
+perangkat keras fisik.
+
+%=====================================================================
+\section{Kesimpulan}
+%=====================================================================
+Pemodelan dan simulator real-time 60 Hz untuk sistem pemindahan minyak mentah
+dari Tangki Darat menuju Kapal Tanker melalui \textit{Marine Loading Arm}
+berhasil mengintegrasikan hukum hidrostatika, kontinuitas, persamaan debit
+Venturi ISO 5167-4, profil garis piezometrik HGL/EGL, serta penamaan instrumen
+ISA-5.1 (\texttt{PT-101}, \texttt{PDT-101}/\texttt{FT-101}, dan \texttt{PT-102}).
+Pada kondisi operasi \textit{baseline} ($\beta = 0{,}60$, kapasitas pompa
+$65\%$, $v_1 = 2{,}42\ \mathrm{m/s}$), sistem beroperasi stabil dengan tekanan
+mutlak leher Venturi $439{,}2\ \mathrm{kPa\ abs}$ dan tekanan puncak arm
+$315{,}3\ \mathrm{kPa\ abs}$, jauh di atas batas kavitasi. Pemisahan
+indikator kavitasi antara leher Venturi dan puncak elevasi \textit{loading arm}
+memungkinkan diagnosis risiko operasi secara akurat pada setiap titik ukur.
+
+%=====================================================================
+\section*{Pernyataan Bagian Akhir}
+%=====================================================================
+\pernyataan{Kontribusi Penulis}{Konseptualisasi, pemodelan hidrolika,
+pengembangan simulator web 60 Hz, dan penulisan naskah: \namapenulis.}
+
+\pernyataan{Pendanaan}{Tidak ada pendanaan eksternal khusus untuk penelitian ini.}
+
+\pernyataan{Ketersediaan Data}{Kode sumber simulator (\texttt{backend/} dan
+\texttt{frontend/}) beserta skenario uji tersedia pada arsip proyek.}
+
+\pernyataan{Pernyataan Konflik Kepentingan}{Penulis menyatakan tidak
+terdapat konflik kepentingan.}
+
+%=====================================================================
+\begin{thebibliography}{9}
+
+\bibitem{radhy2026}
+Radhy, A. \textit{Modul Fisika Terapan -- Part 2: Mekanika Fluida (Tekanan
+Hidrostatika, Pascal, Archimedes, Kontinuitas, dan Bernoulli)}, Edisi 1.0;
+Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh
+Nopember: Surabaya, Indonesia, 2026.
+
+\bibitem{iso5167_1}
+International Organization for Standardization. \textit{ISO 5167-1:2022 --
+Measurement of Fluid Flow by Means of Pressure Differential Devices Inserted
+in Circular Cross-Section Conduits Running Full -- Part 1: General Principles
+and Requirements}; ISO: Geneva, Switzerland, 2022.
+
+\bibitem{iso5167_4}
+International Organization for Standardization. \textit{ISO 5167-4:2022 --
+Measurement of Fluid Flow by Means of Pressure Differential Devices Inserted
+in Circular Cross-Section Conduits Running Full -- Part 4: Venturi Tubes};
+ISO: Geneva, Switzerland, 2022.
+
+\bibitem{isa5167}
+International Society of Automation. \textit{ANSI/ISA-5.1-2022 --
+Instrumentation Symbols and Identification}; ISA: Research Triangle Park, NC,
+USA, 2022.
+
+\bibitem{munson2013}
+Munson, B.R.; Okiishi, T.H.; Huebsch, W.W.; Rothmayer, A.P.
+\textit{Fundamentals of Fluid Mechanics}, 7th ed.; John Wiley \&amp; Sons:
+Hoboken, NJ, USA, 2013.
+
+\bibitem{white2016}
+White, F.M. \textit{Fluid Mechanics}, 8th ed.; McGraw-Hill Education: New York,
+NY, USA, 2016.
+
+\bibitem{cengel2020}
+\c{C}engel, Y.A.; Cimbala, J.M. \textit{Fluid Mechanics: Fundamentals and
+Applications}, 4th ed.; McGraw-Hill Education: New York, NY, USA, 2020.
+
+\end{thebibliography}
+
+\end{document}

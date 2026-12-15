@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skematik Simulasi Mekanika Fluida — ISA-5.1 &amp; ISO 5167-4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-viewport">Lewati ke viewport simulasi</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12h16a3 3 0 1 0-3-3"></path>
+        <path d="M2 17h11a3 3 0 1 1-3 3"></path>
+        <path d="M2 7h7a3 3 0 1 0-3-3"></path>
+      </svg>
+      <div class="brand-text">
+        <h1>SKEMATIK SIMULASI MEKANIKA FLUIDA</h1>
+        <span class="brand-sub">Tangki Darat (Storage Tank) &rarr; Venturi FT-101 &rarr; Marine Loading Arm &rarr; Tanker Ship</span>
+        <span class="brand-badge" id="hud-preset">normal</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="conn-status" id="conn-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="conn-label">Menghubungkan...</span>
+      </div>
+
+      <div class="control-cluster" role="group" aria-label="Kontrol pemutaran simulasi">
+        <button type="button" id="btn-play-pause" class="btn btn-primary" aria-pressed="true">
+          <svg id="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" hidden aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span id="label-play-pause">Pause</span>
+        </button>
+
+        <button type="button" id="btn-reset" class="btn" aria-label="Reset simulasi ke awal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Reset</span>
+        </button>
+
+        <label class="speed-select" for="select-timescale">
+          <span class="sr-only">Kecepatan pemutaran</span>
+          <select id="select-timescale" aria-label="Kecepatan pemutaran simulasi">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="control-cluster" role="group" aria-label="Ekspor data dan tangkapan layar">
+        <a id="btn-export-csv" class="btn" href="/export/csv" download="fluid_transfer_telemetry.csv">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Export CSV</span>
+        </a>
+        <button type="button" id="btn-snapshot" class="btn" aria-label="Simpan tangkapan layar PNG">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>Save PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner" role="alert" hidden>
+    <div class="error-text">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span id="error-message">Koneksi WebSocket terputus. Menyambung ulang...</span>
+    </div>
+    <button type="button" id="btn-reconnect" class="btn btn-xs">Reconnect</button>
+  </div>
+
+  <div class="workspace">
+    <main id="main-viewport" class="stage-column">
+      <section class="kpi-strip" aria-label="Telemetri mekanika fluida langsung">
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Laju Aliran (FT-101)</span>
+            <span class="kpi-unit">ISO 5167</span>
+          </div>
+          <p class="kpi-value" id="kpi-q">0 m³/h</p>
+          <p class="kpi-sub" id="kpi-re">Target: 2,400 m³/h · Re: 0</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Tekanan Pompa (P-101)</span>
+            <span class="kpi-unit">p_disc (barg)</span>
+          </div>
+          <p class="kpi-value" id="kpi-ppump">0.00 barg</p>
+          <p class="kpi-sub" id="kpi-hpump">Head Pompa H_p: 0.0 m</p>
+        </article>
+
+        <article class="kpi-card" id="kpi-venturi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">PT-101 &amp; Venturi</span>
+            <span class="kpi-unit">PDT-101</span>
+          </div>
+          <p class="kpi-value" id="kpi-pt101">0.00 barg</p>
+          <p class="kpi-sub" id="kpi-venturi-dp">&Delta;p: 0.0 kPa · p_leher: 0.0 bara</p>
+        </article>
+
+        <article class="kpi-card" id="kpi-arm-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Puncak Arm (PT-102)</span>
+            <span class="kpi-unit">Elevasi z_apex</span>
+          </div>
+          <p class="kpi-value" id="kpi-pt102">0.00 barg</p>
+          <p class="kpi-sub" id="kpi-arm-status">p_abs: 0.00 bara (Aman)</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Level Tanker (LT-102)</span>
+            <span class="kpi-unit">dm/dt</span>
+          </div>
+          <p class="kpi-value" id="kpi-tanker-pct">42.5%</p>
+          <p class="kpi-sub" id="kpi-tanker-vol">19,125 m³ / 45,000 m³</p>
+        </article>
+      </section>
+
+      <section class="canvas-panel" aria-label="Viewport Skematik Transfer Fluida 2D">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="sim-canvas" role="img" aria-label="Skematik 2D transfer fluida dari Tangki Darat melalui Venturi FT-101 dan Marine Loading Arm ke Tanker Ship Hull"></canvas>
+
+          <div class="canvas-hud-bar" aria-label="Status waktu dan rezim aliran">
+            <span class="hud-chip">t = <strong id="hud-time">0.00 s</strong></span>
+            <span class="hud-chip" id="hud-phase">Start-up</span>
+            <span class="hud-chip">Fluida: <strong id="hud-fluid">Crude Oil (32 cSt)</strong></span>
+            <span class="hud-chip">v_pipa: <strong id="hud-vpipe">0.00 m/s</strong></span>
+          </div>
+
+          <div class="pressure-scale-pill" aria-hidden="true">
+            <span>Low</span>
+            <span class="scale-bar"></span>
+            <span>High</span>
+          </div>
+
+          <div id="surge-alarm" class="surge-alarm" role="status" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span id="alarm-text">PERINGATAN SURGE / KAVITASI</span>
+          </div>
+
+          <div id="canvas-loading" class="canvas-overlay">
+            <p>Menghubungkan ke server mekanika fluida 60 Hz...</p>
+          </div>
+        </div>
+
+        <div class="legend-bar" aria-label="Legenda elemen skematik">
+          <span class="legend-item"><span class="swatch swatch-oil" aria-hidden="true"></span>Kolom Fluida (p = &rho;gh)</span>
+          <span class="legend-item"><span class="swatch swatch-vel" aria-hidden="true"></span>Vektor Kecepatan (Q = Av)</span>
+          <span class="legend-item"><span class="swatch swatch-sensor" aria-hidden="true"></span>Instrumen ISA-5.1 (PT-101, PDT-101/FT-101, PT-102)</span>
+          <span class="legend-item"><span class="swatch swatch-zone" aria-hidden="true"></span>Batas Zona Proses</span>
+        </div>
+      </section>
+
+      <section class="charts-section" aria-label="Grafik telemetri fluida">
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Laju Aliran Q (m³/h)</h2>
+            <span class="chart-live" id="chart-val-flow">0 m³/h</span>
+          </div>
+          <canvas id="chart-flow" class="telemetry-chart" role="img" aria-label="Grafik laju aliran terhadap target"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Tekanan PT-101 vs PT-102 (barg)</h2>
+            <span class="chart-live" id="chart-val-pressure">0.00 / 0.00 barg</span>
+          </div>
+          <canvas id="chart-pressure" class="telemetry-chart" role="img" aria-label="Grafik tekanan PT-101 dan PT-102"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Hydraulic Grade Line (HGL)</h2>
+            <span class="chart-live" id="chart-val-hgl">hL: 0.0 m</span>
+          </div>
+          <canvas id="chart-hgl" class="telemetry-chart" role="img" aria-label="Profil garis piezometrik HGL dan garis energi EGL sepanjang pipa"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Level Tangki vs Tanker (%)</h2>
+            <span class="chart-live" id="chart-val-levels">72.5% / 42.5%</span>
+          </div>
+          <canvas id="chart-levels" class="telemetry-chart" role="img" aria-label="Grafik persentase level Tangki Darat dan Tanker Ship"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <aside class="control-column" aria-label="Inspector parameter, aktuator, dan study case">
+      <nav class="tab-nav" role="tablist" aria-label="Kategori kontrol">
+        <button type="button" id="tab-params" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-params">Parameter</button>
+        <button type="button" id="tab-presets" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-presets" tabindex="-1">Skenario</button>
+        <button type="button" id="tab-cases" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-cases" tabindex="-1">Study Case</button>
+      </nav>
+
+      <div class="tab-panels">
+        <section id="panel-params" class="tab-panel" role="tabpanel" aria-labelledby="tab-params">
+          <div class="control-group">
+            <h2>Pompa, Katup &amp; Loading Arm</h2>
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-pump_speed_pct">Kapasitas Pompa (P-101)</label>
+                  <output id="val-pump_speed_pct" for="param-pump_speed_pct">65%</output>
+                </div>
+                <input type="range" id="param-pump_speed_pct" data-param="pump_speed_pct" data-unit="%" data-dec="0" min="0" max="110" step="1" value="65">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-valve_open_pct">Bukaan Katup (FCV-101)</label>
+                  <output id="val-valve_open_pct" for="param-valve_open_pct">85%</output>
+                </div>
+                <input type="range" id="param-valve_open_pct" data-param="valve_open_pct" data-unit="%" data-dec="0" min="0" max="100" step="1" value="85">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-arm_angle_deg">Sudut Arm Artikulasi</label>
+                  <output id="val-arm_angle_deg" for="param-arm_angle_deg">72 deg</output>
+                </div>
+                <input type="range" id="param-arm_angle_deg" data-param="arm_angle_deg" data-unit="deg" data-dec="0" min="40" max="86" step="1" value="72">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h2>Sifat Fluida &amp; Venturi (ISO 5167-4)</h2>
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-rho">Rapat Massa Fluida (&rho;)</label>
+                  <output id="val-rho" for="param-rho">870 kg/m³</output>
+                </div>
+                <input type="range" id="param-rho" data-param="rho" data-unit="kg/m³" data-dec="0" min="700" max="1300" step="5" value="870">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-nu_cst">Viskositas Kinematik (&nu;)</label>
+                  <output id="val-nu_cst" for="param-nu_cst">32.0 cSt</output>
+                </div>
+                <input type="range" id="param-nu_cst" data-param="nu_cst" data-unit="cSt" data-dec="1" min="1.0" max="200.0" step="1.0" value="32.0">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-beta">Rasio Diameter Venturi (&beta; = d/D)</label>
+                  <output id="val-beta" for="param-beta">0.60</output>
+                </div>
+                <input type="range" id="param-beta" data-param="beta" data-unit="" data-dec="2" min="0.30" max="0.75" step="0.01" value="0.60">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-C_d">Koefisien Debit Venturi (C_d)</label>
+                  <output id="val-C_d" for="param-C_d">0.985</output>
+                </div>
+                <input type="range" id="param-C_d" data-param="C_d" data-unit="" data-dec="3" min="0.600" max="0.995" step="0.005" value="0.985">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-presets" class="tab-panel" role="tabpanel" aria-labelledby="tab-presets" hidden>
+          <div class="control-group">
+            <h2>Skenario Uji Rekayasa</h2>
+            <p class="group-note">Evaluasi batas kavitasi leher Venturi (PDT-101), elevasi puncak arm (PT-102), dan rugi gesek.</p>
+
+            <div class="preset-list" role="group" aria-label="Preset skenario fluida">
+              <button type="button" class="btn-preset active" data-preset="normal" aria-pressed="true">
+                <div class="preset-head">
+                  <strong>Normal Loading (Baseline)</strong>
+                  <span class="preset-tag">Aman</span>
+                </div>
+                <span class="preset-meta">Pompa 65% · &beta; 0.60 · v_pipa ~ 2.4 m/s</span>
+              </button>
+
+              <button type="button" class="btn-preset" data-preset="venturi_cavitation" aria-pressed="false">
+                <div class="preset-head">
+                  <strong>Uji Batas Kavitasi Venturi</strong>
+                  <span class="preset-tag preset-tag-warn">p_leher &le; p_uap</span>
+                </div>
+                <span class="preset-meta">Stress Test · &beta; 0.38 · Pompa 105%</span>
+              </button>
+
+              <button type="button" class="btn-preset" data-preset="arm_apex" aria-pressed="false">
+                <div class="preset-head">
+                  <strong>Sudut Arm Ekstrem (Elevasi Tinggi)</strong>
+                  <span class="preset-tag preset-tag-warn">PT-102 Rendah</span>
+                </div>
+                <span class="preset-meta">Sudut 86 deg · Penurunan &rho;g&Delta;z</span>
+              </button>
+
+              <button type="button" class="btn-preset" data-preset="heavy_crude" aria-pressed="false">
+                <strong>Minyak Viskositas Tinggi</strong>
+                <span class="preset-tag">180 cSt</span>
+              </button>
+            </div>
+
+            <label class="checkbox-row" for="chk-reset-on-preset">
+              <input type="checkbox" id="chk-reset-on-preset" checked>
+              <span>Reset level &amp; waktu ke t = 0 s saat memuat skenario</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="panel-cases" class="tab-panel" role="tabpanel" aria-labelledby="tab-cases" hidden>
+          <div class="control-group">
+            <div class="group-head-row">
+              <h2>Study Case Modul Part 2</h2>
+              <button type="button" id="btn-open-case-dialog" class="btn btn-primary btn-xs">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Baru</span>
+              </button>
+            </div>
+            <p class="group-note">Simpan konfigurasi fluida dan geometri untuk praktikum maupun validasi.</p>
+
+            <div id="study-case-list" class="study-case-list" aria-live="polite">
+              <p class="group-note">Memuat template study case...</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <span class="status-item">Mekanika Fluida 1D · ISA-5.1 &amp; ISO 5167-4 · Modul Part 2</span>
+    <span class="status-item">Render: <strong id="footer-fps">60 FPS</strong></span>
+    <span class="status-item status-keys">Space: Play/Pause · R: Reset</span>
+  </footer>
+
+  <dialog id="study-case-dialog" class="case-dialog" aria-labelledby="dialog-case-title">
+    <div class="dialog-head">
+      <h2 id="dialog-case-title">Template Study Case Fluida</h2>
+      <button type="button" id="btn-close-case-dialog" class="icon-btn" aria-label="Tutup dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="study-case-form" class="case-form" novalidate>
+      <input type="hidden" id="sc-id" value="">
+
+      <div class="case-meta-grid">
+        <div class="case-field">
+          <label for="sc-name">Nama Study Case</label>
+          <input type="text" id="sc-name" placeholder="Contoh: Uji Venturi Air 20°C" maxlength="64" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-desc">Catatan (opsional)</label>
+          <input type="text" id="sc-desc" placeholder="Contoh: Pemeriksaan batas kavitasi" maxlength="180">
+        </div>
+      </div>
+
+      <div class="case-toolbar">
+        <button type="button" id="btn-sc-fill-current" class="btn btn-xs">Salin Parameter Aktif</button>
+        <button type="button" id="btn-sc-clear" class="btn btn-xs">Bersihkan Form</button>
+      </div>
+
+      <div class="case-form-grid">
+        <div class="case-field">
+          <label for="sc-rho">Rapat Massa &rho; (kg/m³)</label>
+          <input type="number" id="sc-rho" class="sc-param-input" data-sc-param="rho" min="600" max="1400" step="1" value="870" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-nu_cst">Viskositas &nu; (cSt)</label>
+          <input type="number" id="sc-nu_cst" class="sc-param-input" data-sc-param="nu_cst" min="0.5" max="250" step="0.5" value="32" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-p_vap_kpa">Tekanan Uap p_uap (kPa)</label>
+          <input type="number" id="sc-p_vap_kpa" class="sc-param-input" data-sc-param="p_vap_kpa" min="0.5" max="95" step="0.1" value="12.5" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-D_pipe">Diameter Pipa D (m)</label>
+          <input type="number" id="sc-D_pipe" class="sc-param-input" data-sc-param="D_pipe" min="0.1" max="1.5" step="0.05" value="0.60" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-beta">Rasio Venturi &beta;</label>
+          <input type="number" id="sc-beta" class="sc-param-input" data-sc-param="beta" min="0.25" max="0.80" step="0.01" value="0.55" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-C_d">Koefisien Debit C_d</label>
+          <input type="number" id="sc-C_d" class="sc-param-input" data-sc-param="C_d" min="0.55" max="0.995" step="0.005" value="0.980" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-L_pipe">Panjang Pipa L (m)</label>
+          <input type="number" id="sc-L_pipe" class="sc-param-input" data-sc-param="L_pipe" min="20" max="500" step="5" value="100" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-pump_speed_pct">Kapasitas Pompa (%)</label>
+          <input type="number" id="sc-pump_speed_pct" class="sc-param-input" data-sc-param="pump_speed_pct" min="0" max="110" step="1" value="85" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-valve_open_pct">Bukaan Katup (%)</label>
+          <input type="number" id="sc-valve_open_pct" class="sc-param-input" data-sc-param="valve_open_pct" min="0" max="100" step="1" value="90" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-h1_init">Level Awal Tanki h1 (m)</label>
+          <input type="number" id="sc-h1_init" class="sc-param-input" data-sc-param="h1_init" min="0.5" max="38" step="0.5" value="14.5" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-h2_init">Level Awal Tanker h2 (m)</label>
+          <input type="number" id="sc-h2_init" class="sc-param-input" data-sc-param="h2_init" min="0" max="30" step="0.5" value="8.5" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-arm_angle_deg">Sudut Arm (deg)</label>
+          <input type="number" id="sc-arm_angle_deg" class="sc-param-input" data-sc-param="arm_angle_deg" min="35" max="88" step="1" value="74" required>
+        </div>
+      </div>
+
+      <p id="sc-status-msg" class="case-status-msg" role="status" aria-live="polite"></p>
+
+      <div class="dialog-foot">
+        <button type="button" id="btn-cancel-case-dialog" class="btn">Batal</button>
+        <div class="dialog-foot-actions">
+          <button type="submit" id="btn-sc-save" class="btn">Simpan</button>
+          <button type="button" id="btn-sc-save-play" class="btn btn-primary">Simpan &amp; Play</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

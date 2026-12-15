@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conveyor 1-DOF — Simulator Dinamika Rotasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-viewport">Lewati ke viewport simulasi</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="6" cy="15" r="3"></circle>
+        <circle cx="18" cy="9" r="3"></circle>
+        <path d="M5 12.2 16.8 6.3"></path>
+        <path d="M7.2 17.7 19 11.8"></path>
+      </svg>
+      <div class="brand-text">
+        <h1>Conveyor 1-DOF</h1>
+        <span class="brand-badge" id="hud-preset">normal</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="conn-status" id="conn-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="conn-label">Menghubungkan...</span>
+      </div>
+
+      <div class="control-cluster" role="group" aria-label="Kontrol pemutaran simulasi">
+        <button type="button" id="btn-play-pause" class="btn btn-primary" aria-pressed="true">
+          <svg id="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" hidden aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span id="label-play-pause">Pause</span>
+        </button>
+
+        <button type="button" id="btn-reset" class="btn" aria-label="Reset simulasi ke nol">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Reset</span>
+        </button>
+
+        <label class="speed-select" for="select-timescale">
+          <span class="sr-only">Kecepatan pemutaran</span>
+          <select id="select-timescale" aria-label="Kecepatan pemutaran simulasi">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="control-cluster" role="group" aria-label="Ekspor data dan tangkapan layar">
+        <a id="btn-export-csv" class="btn" href="/export/csv" download="conveyor_telemetry.csv">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>CSV</span>
+        </a>
+        <button type="button" id="btn-snapshot" class="btn" aria-label="Simpan gambar PNG">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner" role="alert" hidden>
+    <div class="error-text">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span id="error-message">Koneksi WebSocket terputus. Menyambung ulang...</span>
+    </div>
+    <button type="button" id="btn-reconnect" class="btn btn-xs">Reconnect</button>
+  </div>
+
+  <div class="workspace">
+    <main id="main-viewport" class="stage-column">
+      <section class="kpi-strip" aria-label="Telemetri fisika langsung">
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Kecepatan Belt</span>
+            <span class="kpi-unit">v_belt</span>
+          </div>
+          <p class="kpi-value" id="kpi-vbelt">0.00 m/s</p>
+          <p class="kpi-sub" id="kpi-omegap">0.00 rad/s · 0.50 rad/s²</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Daya Motor</span>
+            <span class="kpi-unit">P_motor</span>
+          </div>
+          <p class="kpi-value" id="kpi-pmotor">0.0 kW</p>
+          <p class="kpi-sub">Torsi <span id="kpi-taum">0.0 N·m</span></p>
+        </article>
+
+        <article class="kpi-card" id="kpi-sf-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Safety Factor</span>
+            <span class="kpi-unit">SF_slip</span>
+          </div>
+          <p class="kpi-value" id="kpi-sf">1.510</p>
+          <p class="kpi-sub" id="kpi-sf-status">Aman (SF &ge; 1.0)</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Gaya Tarik Efektif</span>
+            <span class="kpi-unit">F_e</span>
+          </div>
+          <p class="kpi-value" id="kpi-fe">0.00 kN</p>
+          <p class="kpi-sub">Fg / Ff: <span id="kpi-fsplit">0.0 / 0.0 kN</span></p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Laju Massa Aktual</span>
+            <span class="kpi-unit">m_dot</span>
+          </div>
+          <p class="kpi-value" id="kpi-mdot">0.0 kg/s</p>
+          <p class="kpi-sub" id="kpi-pslip">Grip Normal</p>
+        </article>
+      </section>
+
+      <section class="canvas-panel" aria-label="Viewport Fisika Konveyor 2D">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="sim-canvas" role="img" aria-label="Simulasi penampang 2D belt conveyor dengan aliran material kontinu"></canvas>
+
+          <div class="canvas-hud-bar" aria-label="Status waktu dan inersia">
+            <span class="hud-chip">t <strong id="hud-time">0.00 s</strong></span>
+            <span class="hud-chip" id="hud-phase">Start-up</span>
+            <span class="hud-chip">J_sys <strong id="hud-jsys">6893.7 kg·m²</strong></span>
+            <span class="hud-chip">Sag <strong id="hud-sag">0.0 mm</strong></span>
+          </div>
+
+          <div id="slip-alarm" class="slip-alarm" role="status" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>SELIP PULLEY · SF &lt; 1.0</span>
+          </div>
+
+          <div id="canvas-loading" class="canvas-overlay">
+            <p>Menghubungkan ke server fisika 60 Hz...</p>
+          </div>
+        </div>
+
+        <div class="legend-bar" aria-label="Legenda visual simulasi">
+          <span class="legend-item"><span class="swatch swatch-grip" aria-hidden="true"></span>Aliran Normal</span>
+          <span class="legend-item"><span class="swatch swatch-slip" aria-hidden="true"></span>Back-Slip</span>
+          <span class="legend-item"><span class="swatch swatch-discharge" aria-hidden="true"></span>Discharge</span>
+          <span class="legend-item"><span class="swatch swatch-drive" aria-hidden="true"></span>Drive Pulley</span>
+          <span class="legend-item"><span class="swatch swatch-tail" aria-hidden="true"></span>Tail Pulley</span>
+        </div>
+      </section>
+
+      <section class="charts-section" aria-label="Grafik telemetri 30 detik terakhir">
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Kecepatan Belt</h2>
+            <span class="chart-live" id="chart-val-speed">0.00 m/s</span>
+          </div>
+          <canvas id="chart-speed" class="telemetry-chart" role="img" aria-label="Grafik kecepatan belt terhadap target"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Daya Motor</h2>
+            <span class="chart-live" id="chart-val-power">0.0 kW</span>
+          </div>
+          <canvas id="chart-power" class="telemetry-chart" role="img" aria-label="Grafik daya motor penggerak"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Gaya Hambat</h2>
+            <span class="chart-live" id="chart-val-forces">0.0 kN</span>
+          </div>
+          <canvas id="chart-forces" class="telemetry-chart" role="img" aria-label="Grafik komponen gaya hambat konveyor"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Euler-Eytelwein SF</h2>
+            <span class="chart-live" id="chart-val-sf">1.51</span>
+          </div>
+          <canvas id="chart-sf" class="telemetry-chart" role="img" aria-label="Grafik faktor keamanan selip"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <aside class="control-column" aria-label="Inspector parameter dan skenario">
+      <nav class="tab-nav" role="tablist" aria-label="Kategori kontrol">
+        <button type="button" id="tab-params" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-params">Parameter</button>
+        <button type="button" id="tab-presets" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-presets" tabindex="-1">Skenario</button>
+        <button type="button" id="tab-cases" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-cases" tabindex="-1">Study Case</button>
+      </nav>
+
+      <div class="tab-panels">
+        <section id="panel-params" class="tab-panel" role="tabpanel" aria-labelledby="tab-params">
+          <div class="control-group">
+            <h2>Geometri &amp; Start-up</h2>
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-theta_deg">Kemiringan (&theta;)</label>
+                  <output id="val-theta_deg" for="param-theta_deg">12.0 deg</output>
+                </div>
+                <input type="range" id="param-theta_deg" data-param="theta_deg" data-unit="deg" data-dec="1" min="-15" max="35" step="0.5" value="12">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-Q">Kapasitas (Q)</label>
+                  <output id="val-Q" for="param-Q">600 t/h</output>
+                </div>
+                <input type="range" id="param-Q" data-param="Q" data-unit="t/h" data-dec="0" min="50" max="3000" step="25" value="600">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-v_0">Kecepatan Target (v_0)</label>
+                  <output id="val-v_0" for="param-v_0">2.50 m/s</output>
+                </div>
+                <input type="range" id="param-v_0" data-param="v_0" data-unit="m/s" data-dec="2" min="0.50" max="5.00" step="0.10" value="2.50">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-a_start">Percepatan (a_start)</label>
+                  <output id="val-a_start" for="param-a_start">0.20 m/s²</output>
+                </div>
+                <input type="range" id="param-a_start" data-param="a_start" data-unit="m/s²" data-dec="2" min="0.05" max="1.00" step="0.05" value="0.20">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-s_i">Jarak Idler (s_i)</label>
+                  <output id="val-s_i" for="param-s_i">1.25 m</output>
+                </div>
+                <input type="range" id="param-s_i" data-param="s_i" data-unit="m" data-dec="2" min="0.50" max="3.00" step="0.05" value="1.25">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h2>Gesekan &amp; Tegangan</h2>
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-f_idler">Gelinding Idler (f)</label>
+                  <output id="val-f_idler" for="param-f_idler">0.022</output>
+                </div>
+                <input type="range" id="param-f_idler" data-param="f_idler" data-unit="" data-dec="3" min="0.005" max="0.080" step="0.001" value="0.022">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-mu_pulley">Gesek Pulley (&mu;)</label>
+                  <output id="val-mu_pulley" for="param-mu_pulley">0.35</output>
+                </div>
+                <input type="range" id="param-mu_pulley" data-param="mu_pulley" data-unit="" data-dec="2" min="0.05" max="0.80" step="0.01" value="0.35">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-T2_pasang">Tegangan Sisi Kendur (T2)</label>
+                  <output id="val-T2_pasang" for="param-T2_pasang">35000 N</output>
+                </div>
+                <input type="range" id="param-T2_pasang" data-param="T2_pasang" data-unit="N" data-dec="0" min="2000" max="120000" step="500" value="35000">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-label-row">
+                  <label for="param-mu_pb">Gesek Material-Belt (&mu;_pb)</label>
+                  <output id="val-mu_pb" for="param-mu_pb">0.52</output>
+                </div>
+                <input type="range" id="param-mu_pb" data-param="mu_pb" data-unit="" data-dec="2" min="0.05" max="1.20" step="0.01" value="0.52">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-presets" class="tab-panel" role="tabpanel" aria-labelledby="tab-presets" hidden>
+          <div class="control-group">
+            <h2>Skenario Uji Bawaan</h2>
+            <p class="group-note">Pilih profil rekayasa siap pakai untuk membandingkan traksi dan beban puncak.</p>
+
+            <div class="preset-list" role="group" aria-label="Preset skenario rekayasa">
+              <button type="button" class="btn-preset active" data-preset="normal" aria-pressed="true">
+                <div class="preset-head">
+                  <strong>Normal (Baseline)</strong>
+                  <span class="preset-tag">SF &gt; 1.5</span>
+                </div>
+                <span class="preset-meta">12 deg · 600 t/h · v_0 2.5 m/s</span>
+              </button>
+
+              <button type="button" class="btn-preset" data-preset="avalanche" aria-pressed="false">
+                <div class="preset-head">
+                  <strong>Material Back-Slip</strong>
+                  <span class="preset-tag">tan(&theta;) &gt; &mu;_pb</span>
+                </div>
+                <span class="preset-meta">24 deg · 700 t/h · &mu;_pb 0.22</span>
+              </button>
+
+              <button type="button" class="btn-preset" data-preset="pulley_slip" aria-pressed="false">
+                <div class="preset-head">
+                  <strong>Pulley Lagging Slip</strong>
+                  <span class="preset-tag preset-tag-warn">SF &lt; 1.0</span>
+                </div>
+                <span class="preset-meta">14 deg · &mu; 0.14 · T2 14 kN</span>
+              </button>
+
+              <button type="button" class="btn-preset" data-preset="overload" aria-pressed="false">
+                <div class="preset-head">
+                  <strong>Heavy Overload</strong>
+                  <span class="preset-tag">1450 t/h</span>
+                </div>
+                <span class="preset-meta">16 deg · a_start 0.25 m/s²</span>
+              </button>
+            </div>
+
+            <label class="checkbox-row" for="chk-reset-on-preset">
+              <input type="checkbox" id="chk-reset-on-preset" checked>
+              <span>Reset ke t = 0 s saat memuat skenario / study case</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="panel-cases" class="tab-panel" role="tabpanel" aria-labelledby="tab-cases" hidden>
+          <div class="control-group">
+            <div class="group-head-row">
+              <h2>Study Case Tersimpan</h2>
+              <button type="button" id="btn-open-case-dialog" class="btn btn-primary btn-xs">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Baru</span>
+              </button>
+            </div>
+            <p class="group-note">Simpan konfigurasi khusus lalu jalankan ulang dalam satu klik.</p>
+
+            <div id="study-case-list" class="study-case-list" aria-live="polite">
+              <p class="group-note">Memuat template study case...</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <span class="status-item">Model Kontinuum 1-DOF · Euler-Eytelwein</span>
+    <span class="status-item">Render: <strong id="footer-fps">60 FPS</strong></span>
+    <span class="status-item status-keys">Space: Play/Pause · R: Reset</span>
+  </footer>
+
+  <dialog id="study-case-dialog" class="case-dialog" aria-labelledby="dialog-case-title">
+    <div class="dialog-head">
+      <h2 id="dialog-case-title">Template Study Case</h2>
+      <button type="button" id="btn-close-case-dialog" class="icon-btn" aria-label="Tutup dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="study-case-form" class="case-form" novalidate>
+      <input type="hidden" id="sc-id" value="">
+
+      <div class="case-meta-grid">
+        <div class="case-field">
+          <label for="sc-name">Nama Study Case</label>
+          <input type="text" id="sc-name" placeholder="Tambang Batubara 18 deg" maxlength="64" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-desc">Catatan (opsional)</label>
+          <input type="text" id="sc-desc" placeholder="Uji beban puncak 1100 t/h" maxlength="180">
+        </div>
+      </div>
+
+      <div class="case-toolbar">
+        <button type="button" id="btn-sc-fill-current" class="btn btn-xs">Salin Parameter Aktif</button>
+        <button type="button" id="btn-sc-clear" class="btn btn-xs">Bersihkan Form</button>
+      </div>
+
+      <div class="case-form-grid">
+        <div class="case-field">
+          <label for="sc-L">Panjang L (m)</label>
+          <input type="number" id="sc-L" class="sc-param-input" data-sc-param="L" min="20" max="2000" step="10" value="250" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-theta_deg">Sudut &theta; (deg)</label>
+          <input type="number" id="sc-theta_deg" class="sc-param-input" data-sc-param="theta_deg" min="-15" max="35" step="0.5" value="12" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-Q">Kapasitas Q (t/h)</label>
+          <input type="number" id="sc-Q" class="sc-param-input" data-sc-param="Q" min="50" max="3000" step="25" value="600" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-v_0">Target v_0 (m/s)</label>
+          <input type="number" id="sc-v_0" class="sc-param-input" data-sc-param="v_0" min="0.5" max="6" step="0.1" value="2.5" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-a_start">a_start (m/s²)</label>
+          <input type="number" id="sc-a_start" class="sc-param-input" data-sc-param="a_start" min="0.05" max="1" step="0.05" value="0.20" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-s_i">Jarak Idler s_i (m)</label>
+          <input type="number" id="sc-s_i" class="sc-param-input" data-sc-param="s_i" min="0.5" max="4" step="0.05" value="1.25" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-f_idler">Gesek Idler f</label>
+          <input type="number" id="sc-f_idler" class="sc-param-input" data-sc-param="f_idler" min="0.005" max="0.12" step="0.001" value="0.022" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-mu_pulley">Gesek Pulley &mu;</label>
+          <input type="number" id="sc-mu_pulley" class="sc-param-input" data-sc-param="mu_pulley" min="0.05" max="0.8" step="0.01" value="0.35" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-T2_pasang">Tegangan T2 (N)</label>
+          <input type="number" id="sc-T2_pasang" class="sc-param-input" data-sc-param="T2_pasang" min="2000" max="150000" step="500" value="35000" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-mu_pb">Gesek Mat. &mu;_pb</label>
+          <input type="number" id="sc-mu_pb" class="sc-param-input" data-sc-param="mu_pb" min="0.05" max="1.2" step="0.01" value="0.52" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-i_g">Rasio Gear i_g</label>
+          <input type="number" id="sc-i_g" class="sc-param-input" data-sc-param="i_g" min="5" max="80" step="1" value="25" required>
+        </div>
+        <div class="case-field">
+          <label for="sc-eta">Efisiensi &eta;</label>
+          <input type="number" id="sc-eta" class="sc-param-input" data-sc-param="eta" min="0.5" max="1" step="0.01" value="0.90" required>
+        </div>
+      </div>
+
+      <p id="sc-status-msg" class="case-status-msg" role="status" aria-live="polite"></p>
+
+      <div class="dialog-foot">
+        <button type="button" id="btn-cancel-case-dialog" class="btn">Batal</button>
+        <div class="dialog-foot-actions">
+          <button type="submit" id="btn-sc-save" class="btn">Simpan</button>
+          <button type="button" id="btn-sc-save-play" class="btn btn-primary">Simpan &amp; Play</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
