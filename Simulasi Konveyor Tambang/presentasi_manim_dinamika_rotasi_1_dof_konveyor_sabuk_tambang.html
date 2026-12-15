@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Presentasi Manim: Dinamika Rotasi 1-DOF Konveyor Sabuk Tambang</title>
+<style>
+:root {
+  --bg: #0b0e14;
+  --blue: #58C4DD;
+  --yellow: #F7DC6F;
+  --teal: #5CD0B3;
+  --green: #83C167;
+  --red: #FC6255;
+  --orange: #FF862F;
+  --purple: #B189C6;
+  --white: #ECEFF4;
+  --muted: #8E9BAE;
+  --glass: rgba(11, 14, 20, 0.82);
+  --border: rgba(247, 220, 111, 0.24);
+  --font-math: 'STIX Two Math', 'Cambria Math', Georgia, 'Times New Roman', serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.laser-mode, body.laser-mode * { cursor: none !important; }
+
+/* Persistent 100vw x 100vh Live Conveyor Simulation Canvas */
+#sim-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  z-index: 1;
+}
+
+/* Overlay Canvas for Bezier Flight Trails & Laser Pointer */
+#overlay-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* 2px Top Progress Bar */
+.top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  z-index: 95;
+}
+.top-progress-fill {
+  height: 100%;
+  width: 5%;
+  background: linear-gradient(90deg, var(--orange), var(--yellow), var(--blue));
+  box-shadow: 0 0 10px rgba(247, 220, 111, 0.75);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Minimal Slide Header */
+.slide-header {
+  position: fixed;
+  top: 18px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 0.45s ease;
+}
+.slide-header.hidden-ui { opacity: 0; }
+
+.slide-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--orange);
+  margin-bottom: 3px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.88);
+}
+.slide-title {
+  font-size: clamp(18px, 1.85vw, 25px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+}
+.slide-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--yellow);
+  background: rgba(11, 14, 20, 0.80);
+  border: 1px solid rgba(247, 220, 111, 0.36);
+  padding: 5px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+/* Formula & Narrative Overlay Layer */
+.stage-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 68px 36px 64px;
+}
+.stage-overlay.pos-top {
+  justify-content: flex-start;
+  padding-top: 74px;
+}
+
+/* Title Hero Overlay (Slide 1 Beat 1) */
+.hero-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  max-width: 920px;
+  padding: 20px 30px;
+  border-radius: 16px;
+  background: rgba(11, 14, 20, 0.74);
+  border: 1px solid rgba(247, 220, 111, 0.28);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-title {
+  font-family: var(--font-math);
+  font-size: clamp(24px, 3.2vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  background: linear-gradient(135deg, #ECEFF4 8%, #F7DC6F 56%, #FF862F 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  font-size: clamp(13px, 1.25vw, 17px);
+  color: #C7D3E3;
+  font-weight: 500;
+}
+.hero-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--blue);
+  background: rgba(88, 196, 221, 0.12);
+  border: 1px solid rgba(88, 196, 221, 0.35);
+  padding: 5px 14px;
+  border-radius: 999px;
+}
+
+/* Live Telemetry Strip */
+.tele-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tele-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(11, 14, 20, 0.86);
+  border: 1px solid rgba(88, 196, 221, 0.28);
+  color: var(--muted);
+  backdrop-filter: blur(8px);
+}
+.tele-chip strong { color: var(--white); font-weight: 600; }
+.tele-chip.danger { border-color: var(--red); background: rgba(65, 14, 20, 0.90); color: #FCA5A5; }
+.tele-chip.danger strong { color: #FFF; }
+.tele-chip.warn { border-color: var(--orange); background: rgba(56, 30, 10, 0.90); color: #FDE68A; }
+
+/* Equation Stage Card */
+.math-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(1060px, 94vw);
+  padding: 14px 26px 12px;
+  border-radius: 16px;
+  background: rgba(11, 14, 20, 0.84);
+  border: 1px solid rgba(247, 220, 111, 0.22);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+}
+
+.history-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.history-line {
+  font-family: var(--font-math);
+  font-size: clamp(14px, 1.25vw, 18px);
+  opacity: 0.38;
+  transform: scale(0.88);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.eq-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-math);
+  font-size: clamp(20px, 2.3vw, 33px);
+  line-height: 1.25;
+  padding: 8px 16px;
+}
+
+.tok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  padding: 1px 2px;
+}
+
+.c-white { color: var(--white); }
+.c-blue { color: var(--blue); text-shadow: 0 0 14px rgba(88, 196, 221, 0.38); }
+.c-yellow { color: var(--yellow); text-shadow: 0 0 14px rgba(247, 220, 111, 0.42); }
+.c-teal { color: var(--teal); text-shadow: 0 0 14px rgba(92, 208, 179, 0.36); }
+.c-green { color: var(--green); text-shadow: 0 0 14px rgba(131, 193, 103, 0.36); }
+.c-red { color: var(--red); text-shadow: 0 0 16px rgba(252, 98, 85, 0.48); }
+.c-orange { color: var(--orange); text-shadow: 0 0 14px rgba(255, 134, 47, 0.42); }
+.c-purple { color: var(--purple); text-shadow: 0 0 14px rgba(177, 137, 198, 0.40); }
+.c-muted { color: var(--muted); }
+
+.m-v { font-style: italic; }
+.m-op { font-style: normal; padding: 0 2px; }
+.m-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  font-size: 0.84em;
+}
+.m-num {
+  padding: 0 5px 2px;
+  border-bottom: 2px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.m-den {
+  padding: 2px 5px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+sub, sup { font-size: 0.62em; line-height: 0; font-style: normal; }
+sub { vertical-align: -0.22em; }
+sup { vertical-align: 0.46em; }
+
+.tok-enter { animation: fadeSlideUp 0.58s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes fadeSlideUp {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); filter: blur(3px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+/* Red Diagonal Strike-Through */
+.cancel-svg {
+  position: absolute;
+  inset: -4px -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  overflow: visible;
+}
+.cancel-line {
+  stroke: var(--red);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(252, 98, 85, 0.9));
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: drawSlash 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes drawSlash { to { stroke-dashoffset: 0; } }
+
+/* Manim SurroundingRectangle */
+.surround-svg {
+  position: absolute;
+  inset: -3px -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 6px);
+  pointer-events: none;
+  overflow: visible;
+}
+.surround-rect {
+  fill: none;
+  stroke-width: 2.4;
+  rx: 11;
+  ry: 11;
+  animation: drawBox 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards, boxPulse 2.4s ease-in-out 0.85s infinite;
+}
+@keyframes drawBox { to { stroke-dashoffset: 0; } }
+@keyframes boxPulse { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.55; } }
+
+.beat-caption {
+  font-size: clamp(12.5px, 1.05vw, 15px);
+  color: #C2CFE0;
+  text-align: center;
+  max-width: 860px;
+  line-height: 1.45;
+}
+
+/* Study Case Mini Cards (Slide 6 Beat 3) */
+.study-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: min(980px, 92vw);
+  margin-bottom: 6px;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.study-card {
+  background: rgba(11, 14, 20, 0.88);
+  border: 1px solid rgba(88, 196, 221, 0.28);
+  border-radius: 12px;
+  padding: 11px 13px;
+  backdrop-filter: blur(10px);
+}
+.study-card.base { border-color: var(--yellow); }
+.study-title { font-size: 12px; font-weight: 700; color: var(--yellow); margin-bottom: 4px; }
+.study-val { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--white); }
+.study-sub { font-family: var(--font-mono); font-size: 11px; color: var(--teal); margin-top: 2px; }
+
+/* Slide 7 Validation Card & Scenario Switcher */
+.val-card {
+  width: min(900px, 92vw);
+  background: rgba(11, 14, 20, 0.90);
+  border: 1px solid rgba(247, 220, 111, 0.34);
+  border-radius: 16px;
+  padding: 16px 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  align-items: center;
+  pointer-events: auto;
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.val-chart-wrap {
+  width: 100%;
+  height: 190px;
+  background: rgba(7, 10, 15, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#val-canvas { width: 100%; height: 100%; display: block; }
+.val-metrics { display: flex; flex-direction: column; gap: 7px; }
+.val-metrics h3 { font-size: 14px; color: var(--yellow); font-weight: 700; }
+.val-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.val-row span:last-child { color: var(--teal); font-weight: 700; }
+
+.scenario-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  animation: fadeSlideUp 0.5s ease both;
+}
+.scen-btn {
+  border: 1px solid rgba(88, 196, 221, 0.32);
+  background: rgba(14, 19, 30, 0.88);
+  color: var(--white);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.18s ease;
+}
+.scen-btn:hover { border-color: var(--blue); background: rgba(24, 34, 52, 0.95); }
+.scen-btn.active {
+  border-color: var(--yellow);
+  background: rgba(247, 220, 111, 0.16);
+  color: var(--yellow);
+  box-shadow: 0 0 16px rgba(247, 220, 111, 0.25);
+}
+.scen-btn.restart-btn {
+  border-color: rgba(92, 208, 179, 0.45);
+  color: var(--teal);
+}
+
+/* Discreet Bottom-Left Slide/Beat Pill */
+.status-pill {
+  position: fixed;
+  bottom: 16px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  z-index: 80;
+  transition: opacity 0.45s ease;
+}
+.status-pill.dim { opacity: 0.32; }
+.status-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--white);
+}
+.beat-dots { display: flex; gap: 4px; }
+.beat-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  transition: all 0.25s ease;
+}
+.beat-dot.done { background: var(--orange); }
+.beat-dot.active { background: var(--yellow); transform: scale(1.3); box-shadow: 0 0 6px var(--yellow); }
+
+/* Minimal Bottom-Right Icon Controls */
+.ctrl-pill {
+  position: fixed;
+  bottom: 16px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  z-index: 80;
+  transition: opacity 0.45s ease;
+}
+.ctrl-pill.dim { opacity: 0.28; }
+.ctrl-pill:hover, .status-pill:hover { opacity: 1 !important; }
+.icon-btn {
+  border: none;
+  background: transparent;
+  color: var(--white);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.icon-btn:hover { background: rgba(247, 220, 111, 0.18); color: var(--yellow); }
+.icon-btn.active { background: rgba(252, 98, 85, 0.22); color: var(--red); }
+.icon-btn.active-blue { background: rgba(88, 196, 221, 0.24); color: var(--blue); }
+.ctrl-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.14); margin: 0 2px; }
+
+/* Presenter Notes Panel */
+.notes-panel {
+  position: fixed;
+  top: 66px;
+  right: 24px;
+  width: min(370px, 88vw);
+  background: rgba(11, 14, 20, 0.92);
+  border: 1px solid rgba(247, 220, 111, 0.38);
+  border-radius: 14px;
+  padding: 14px 16px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+  z-index: 88;
+  display: none;
+}
+.notes-panel.open { display: block; animation: fadeSlideUp 0.25s ease; }
+.notes-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--yellow);
+  margin-bottom: 8px;
+}
+.notes-body { font-size: 13px; line-height: 1.55; color: #D8E2F0; }
+
+/* Overview Grid Modal */
+.overview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 8, 13, 0.92);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+.overview-modal.open { display: flex; }
+.overview-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--yellow);
+  margin-bottom: 18px;
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: min(1040px, 94vw);
+}
+.ov-card {
+  background: rgba(17, 22, 34, 0.92);
+  border: 1px solid rgba(247, 220, 111, 0.22);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: left;
+  color: var(--white);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 102px;
+  transition: all 0.18s ease;
+}
+.ov-card:hover { border-color: var(--orange); transform: translateY(-2px); }
+.ov-card.current { border-color: var(--yellow); box-shadow: 0 0 18px rgba(247, 220, 111, 0.24); }
+.ov-num { font-family: var(--font-mono); font-size: 11px; color: var(--orange); margin-bottom: 4px; }
+.ov-name { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.ov-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); margin-top: 8px; }
+
+/* Blackout Curtain */
+.blackout {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.blackout.active { opacity: 1; pointer-events: auto; }
+
+@media (max-width: 900px) {
+  .val-card { grid-template-columns: 1fr; }
+  .study-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+
+<div class="top-progress"><div class="top-progress-fill" id="top-progress-fill"></div></div>
+
+<canvas id="sim-canvas"></canvas>
+
+<header class="slide-header" id="slide-header">
+  <div>
+    <div class="slide-kicker" id="slide-kicker">SLIDE 01</div>
+    <div class="slide-title" id="slide-title">Dinamika Rotasi 1-DOF Konveyor Sabuk Tambang</div>
+  </div>
+  <div class="slide-badge" id="slide-badge">1-DOF · EULER-EYTELWEIN</div>
+</header>
+
+<div class="stage-overlay" id="stage-overlay"></div>
+
+<canvas id="overlay-canvas"></canvas>
+
+<div class="status-pill" id="status-pill">
+  <span class="status-num" id="status-num">01 / 07</span>
+  <div class="beat-dots" id="beat-dots"></div>
+</div>
+
+<div class="ctrl-pill" id="ctrl-pill">
+  <button class="icon-btn" id="btn-prev" title="Sebelumnya (←)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-next" title="Berikutnya (→ / Spasi)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+  <div class="ctrl-sep"></div>
+  <button class="icon-btn" id="btn-replay" title="Ulang Beat (R)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-overview" title="Semua Slide (O)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-notes" title="Catatan Presenter (S)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-laser" title="Laser Pointer (L)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-full" title="Fullscreen (F)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+  </button>
+</div>
+
+<div class="notes-panel" id="notes-panel">
+  <div class="notes-head">
+    <span>Catatan Presenter</span>
+    <span id="notes-label">Slide 1 · Beat 1</span>
+  </div>
+  <div class="notes-body" id="notes-body"></div>
+</div>
+
+<div class="overview-modal" id="overview-modal">
+  <div class="overview-title">Peta Presentasi Konveyor 1-DOF — 7 Slide (Tekan 1–7 atau Klik)</div>
+  <div class="overview-grid" id="overview-grid"></div>
+</div>
+
+<div class="blackout" id="blackout"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ===================== 3B1B PALETTE & MATH HELPERS ===================== */
+  const COL = {
+    bg: "#0b0e14",
+    blue: "#58C4DD",
+    yellow: "#F7DC6F",
+    teal: "#5CD0B3",
+    green: "#83C167",
+    red: "#FC6255",
+    orange: "#FF862F",
+    purple: "#B189C6",
+    white: "#ECEFF4",
+    muted: "#8E9BAE"
+  };
+
+  const v = (s) => `<span class="m-v">${s}</span>`;
+  const op = (s) => `<span class="m-op">${s}</span>`;
+  const frac = (n, d) => `<span class="m-frac"><span class="m-num">${n}</span><span class="m-den">${d}</span></span>`;
+  const tk = (k, html, cls = "c-white", origin = null, cancel = false) => ({ k, html, cls, origin, cancel });
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+  /* ===================== 1-DOF CONVEYOR PHYSICS ENGINE ===================== */
+  const PRESETS = {
+    normal: {
+      label: "Normal Operation",
+      theta_deg: 12.0, Q: 600.0, v_0: 2.50, a_start: 0.20,
+      mu_pb: 0.52, mu_pulley: 0.35, T2_pasang: 35000.0, f_idler: 0.022
+    },
+    avalanche: {
+      label: "Material Back-Slip",
+      theta_deg: 24.0, Q: 700.0, v_0: 2.50, a_start: 0.20,
+      mu_pb: 0.22, mu_pulley: 0.42, T2_pasang: 45000.0, f_idler: 0.022
+    },
+    pulley_slip: {
+      label: "Pulley Lagging Slip",
+      theta_deg: 14.0, Q: 650.0, v_0: 2.50, a_start: 0.20,
+      mu_pb: 0.52, mu_pulley: 0.14, T2_pasang: 14000.0, f_idler: 0.024
+    },
+    overload: {
+      label: "Heavy Bulk Overload",
+      theta_deg: 16.0, Q: 1450.0, v_0: 2.50, a_start: 0.25,
+      mu_pb: 0.48, mu_pulley: 0.40, T2_pasang: 48000.0, f_idler: 0.025
+    }
+  };
+
+  const sim = {
+    preset: "normal",
+    L: 250.0, L_vis: 6.5, theta_deg: 12.0,
+    R_p: 0.40, R_tail: 0.32, R_i: 0.08, s_i: 1.25, beta_deg: 210.0,
+    Q: 600.0, v_0: 2.50, a_start: 0.20,
+    m_b: 32.0, m_i: 18.0,
+    I_p: 45.0, I_tail: 25.0, I_i: 0.04, I_g: 8.0, I_m: 2.2,
+    i_g: 25.0, eta: 0.90,
+    f_idler: 0.022, mu_pulley: 0.35, mu_pb: 0.52,
+    T2_pasang: 35000.0, g: 9.81,
+    // Dynamic states
+    t: 0, v_belt: 2.50, v_bulk: 2.50,
+    omega_p: 6.25, alpha_p: 0.0,
+    theta_p: 0, theta_tail: 0,
+    beltTravel: 0, bulkTravel: 0,
+    phase: "steady",
+    // Derived outputs
+    m_mat_per_m: 66.67, m_mat_total: 16666.7, m_trans: 32666.7,
+    I_rot_eq: 1667.06, J_sys: 6893.73,
+    F_g: 33994, F_f_idler: 7846, F_e_ss: 41840, F_in_trans: 0, F_e: 41840,
+    tau_m: 743.81, P_motor: 116.22,
+    SF_slip: 1.6429, pulley_slipping: false, material_slipping: false,
+    m_dot_aktual: 166.67, sag_max_m: 0.004
+  };
+
+  function recomputeStatics() {
+    const th = sim.theta_deg * Math.PI / 180;
+    const sinTh = Math.sin(th);
+    const cosTh = Math.cos(th);
+    const mDotTarget = sim.Q / 3.6;
+    const Ni = Math.max(1, Math.floor(sim.L / sim.s_i));
+
+    sim.m_mat_per_m = mDotTarget / Math.max(0.2, sim.v_0);
+    sim.m_mat_total = sim.m_mat_per_m * sim.L;
+    sim.m_trans = sim.m_mat_total + 2.0 * sim.m_b * sim.L;
+
+    const IrotDrive = sim.I_p + sim.I_g + (sim.i_g * sim.i_g) * sim.I_m;
+    const IrotTailIdler = sim.I_tail * Math.pow(sim.R_p / sim.R_tail, 2) + Ni * sim.I_i * Math.pow(sim.R_p / sim.R_i, 2);
+    sim.I_rot_eq = IrotDrive + IrotTailIdler;
+    sim.J_sys = sim.I_rot_eq + sim.m_trans * (sim.R_p * sim.R_p);
+
+    const FgIdeal = sim.m_mat_total * sim.g * sinTh;
+    const FfricMax = sim.mu_pb * sim.m_mat_total * sim.g * cosTh;
+    sim.material_slipping = FgIdeal > FfricMax;
+    sim.F_g = sim.material_slipping ? FfricMax : FgIdeal;
+    sim.F_f_idler = sim.f_idler * sim.g * cosTh * sim.L * (sim.m_mat_per_m + 2.0 * sim.m_b + sim.m_i);
+    sim.F_e_ss = sim.F_g + sim.F_f_idler;
+  }
+
+  function applySimPreset(name, restartStartup = false) {
+    const p = PRESETS[name] || PRESETS.normal;
+    sim.preset = name;
+    sim.theta_deg = p.theta_deg;
+    sim.Q = p.Q;
+    sim.v_0 = p.v_0;
+    sim.a_start = p.a_start;
+    sim.mu_pb = p.mu_pb;
+    sim.mu_pulley = p.mu_pulley;
+    sim.T2_pasang = p.T2_pasang;
+    sim.f_idler = p.f_idler;
+    recomputeStatics();
+    if (restartStartup) {
+      sim.t = 0;
+      sim.v_belt = 0;
+      sim.v_bulk = 0;
+      sim.phase = "startup";
+    } else {
+      sim.v_belt = sim.v_0;
+      sim.v_bulk = sim.material_slipping ? -1.4 : sim.v_0;
+      sim.phase = "steady";
+    }
+  }
+
+  function stepSim(dt) {
+    const th = sim.theta_deg * Math.PI / 180;
+    const sinTh = Math.sin(th);
+    const cosTh = Math.cos(th);
+    const expMuBeta = Math.exp(sim.mu_pulley * (sim.beta_deg * Math.PI / 180));
+
+    let aCurr = 0;
+    const dv = sim.v_0 - sim.v_belt;
+    if (Math.abs(dv) <= 1e-4) {
+      aCurr = 0;
+      sim.v_belt = sim.v_0;
+      sim.phase = "steady";
+    } else if (dv > 0) {
+      aCurr = sim.a_start;
+      sim.v_belt = Math.min(sim.v_0, sim.v_belt + aCurr * dt);
+      sim.phase = "startup";
+    } else {
+      aCurr = -sim.a_start;
+      sim.v_belt = Math.max(sim.v_0, sim.v_belt + aCurr * dt);
+      sim.phase = "decelerating";
+    }
+
+    if (sim.material_slipping) {
+      const aBulk = sim.g * (sim.mu_pb * cosTh - sinTh);
+      sim.v_bulk = Math.max(-2.2, Math.min(sim.v_belt, sim.v_bulk + aBulk * dt));
+    } else {
+      sim.v_bulk = sim.v_belt;
+    }
+
+    sim.F_in_trans = sim.m_trans * aCurr;
+    sim.F_e = sim.F_e_ss + sim.F_in_trans;
+    sim.omega_p = sim.v_belt / sim.R_p;
+    sim.alpha_p = aCurr / sim.R_p;
+
+    const tauShaft = sim.F_e_ss * sim.R_p + sim.J_sys * sim.alpha_p;
+    sim.tau_m = tauShaft / (sim.i_g * sim.eta);
+    sim.P_motor = (sim.tau_m * (sim.i_g * sim.omega_p)) / 1000.0;
+    sim.SF_slip = expMuBeta / (1.0 + Math.max(0, sim.F_e) / Math.max(1, sim.T2_pasang));
+    sim.pulley_slipping = sim.SF_slip < 1.0;
+    sim.m_dot_aktual = sim.m_mat_per_m * Math.max(0, sim.v_bulk);
+
+    const wEff = (sim.m_b + sim.m_mat_per_m) * sim.g * cosTh;
+    const tAvg = Math.max(1000, sim.T2_pasang + 0.5 * Math.max(0, sim.F_e));
+    sim.sag_max_m = (wEff * sim.s_i * sim.s_i) / (8.0 * tAvg);
+
+    // Visual kinematics (if pulley slips, drive pulley spins faster than belt!)
+    const visualBeltV = sim.pulley_slipping ? sim.v_belt * 0.35 : sim.v_belt;
+    const visualDriveOmega = sim.pulley_slipping ? (sim.v_0 / sim.R_p) * 2.1 : sim.omega_p;
+    sim.theta_p += visualDriveOmega * dt;
+    sim.theta_tail += (visualBeltV / sim.R_tail) * dt;
+    sim.beltTravel += visualBeltV * dt;
+    sim.bulkTravel += (sim.material_slipping ? sim.v_bulk : visualBeltV) * dt;
+    sim.t += dt;
+  }
+
+  /* ===================== 7 MULTI-BEAT PRESENTATION SLIDES ===================== */
+  /* World coordinates: tail pulley ~ (0, -0.32), drive pulley ~ (6.36, 0.96) at 12 deg */
+  const SLIDES = [
+    {
+      id: "title",
+      kicker: "SLIDE 01 · ARSITEKTUR KONVEYOR SABUK TAMBANG 1-DOF",
+      title: "Dinamika Rotasi 1-DOF & Batas Traksi Euler-Eytelwein",
+      badge: "1-DOF KONTINUUM · 60 FPS LIVE",
+      cam: { cx: 3.4, cy: 0.45, zoom: 1.0 },
+      preset: "normal",
+      pos: "top",
+      beats: [
+        {
+          kind: "hero",
+          note: "Selamat pagi/siang Bapak/Ibu dosen dan teman-teman. Berikut presentasi pemodelan dan simulasi real-time 60 Hz untuk sistem dinamika rotasi 1-DOF konveyor sabuk tambang beserta validasi silangnya terhadap MATLAB."
+        },
+        {
+          kind: "callouts",
+          caption: "Rangkaian Komponen Utama: Hopper → Tail Pulley (I_tail) → Idler Roller (N_i·I_i) → Sabuk & Material (m_trans) → Drive Pulley (I_p) → Gearbox (I_g) & Motor (I_m).",
+          note: "Perhatikan seluruh komponen yang menyala berurutan: mulai dari hopper pengumpan, tail pulley, barisan roller idler penyangga sabuk miring 12°, hingga drive pulley yang digerakkan gearbox dan motor listrik."
+        },
+        {
+          kind: "telemetry",
+          caption: "Model 1-DOF menghitung inersia tereduksi J_sys, torsi & daya start-up, gaya hambat, serta faktor keamanan selip Euler-Eytelwein secara real-time.",
+          note: "Di atas terlihat telemetri langsung pada kondisi baseline (L = 250 m, θ = 12°, Q = 600 t/h, v₀ = 2,5 m/s). Sekarang kita akan zoom-in langsung ke tiap bagian untuk melihat asal-usul rumusnya."
+        }
+      ]
+    },
+    {
+      id: "inertia",
+      kicker: "SLIDE 02 · ZOOM-IN DRIVE PULLEY, GEARBOX & MOTOR",
+      title: "Reduksi Inersia Sistem Tereduksi (J_sys)",
+      badge: "ZOOM 2.3× · EKIVALENSI ENERGI",
+      cam: { cx: 6.4, cy: 1.15, zoom: 2.25 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("hf", frac("1", "2"), "c-white"),
+            tk("js", `${v("J")}<sub>sys</sub>`, "c-yellow"),
+            tk("wp2", `${v("ω")}<sub>p</sub><sup>2</sup>`, "c-blue"),
+            tk("eq", op("=")),
+            tk("ekr", `Σ ${v("E")}<sub>k,rotasi</sub>`, "c-purple"),
+            tk("pl", op("+")),
+            tk("ekt", `${v("E")}<sub>k,translasi</sub>`, "c-teal")
+          ],
+          caption: "Zoom-in ke poros penggerak: seluruh komponen berputar dan bergerak lurus disetarakan lewat energi kinetik pada poros drive pulley (ω_p).",
+          note: "Kamera melakukan zoom-in ke unit penggerak. Karena konveyor punya puluhan roller, dua puli, gearbox, motor, dan berton-ton material, semuanya kita reduksi menjadi satu inersia ekivalen J_sys pada poros drive pulley."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("hf", frac("1", "2"), "c-muted"),
+            tk("js", `${v("J")}<sub>sys</sub>`, "c-yellow"),
+            tk("wp2", `${v("ω")}<sub>p</sub><sup>2</sup>`, "c-blue"),
+            tk("eq", op("=")),
+            tk("hf2", frac("1", "2"), "c-muted"),
+            tk("lp", op("(")),
+            tk("ip", `${v("I")}<sub>p</sub>`, "c-orange", "comp_drive"),
+            tk("p1", op("+")),
+            tk("ig", `${v("I")}<sub>g</sub>`, "c-blue", "comp_gear"),
+            tk("p2", op("+")),
+            tk("im", `${v("i")}<sub>g</sub><sup>2</sup>${v("I")}<sub>m</sub>`, "c-purple", "comp_motor"),
+            tk("p3", op("+")),
+            tk("it", `${v("I")}<sub>tail+idler</sub>`, "c-teal", "comp_idler"),
+            tk("p4", op("+")),
+            tk("mt", `${v("m")}<sub>trans</sub>${v("R")}<sub>p</sub><sup>2</sup>`, "c-green", "comp_belt"),
+            tk("rp", op(")")),
+            tk("wp3", `${v("ω")}<sub>p</sub><sup>2</sup>`, "c-blue")
+          ],
+          caption: "Setiap suku inersia meluncur langsung dari komponen fisiknya (I_p, I_g, i_g²I_m, I_tail+idler, dan m_trans·R_p²) ke dalam persamaan.",
+          note: "Perhatikan suku inersia motor I_m dikalikan kuadrat rasio gearbox i_g² (25² = 625 kali), sementara massa translasi sabuk dan material m_trans dikalikan kuadrat jari-jari puli R_p²."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("js", `${v("J")}<sub>sys</sub>`, "c-yellow"),
+            tk("eq", op("=")),
+            tk("irot", `${v("I")}<sub>rot,eq</sub>`, "c-blue"),
+            tk("p4", op("+")),
+            tk("mt", `${v("m")}<sub>trans</sub>${v("R")}<sub>p</sub><sup>2</sup>`, "c-green"),
+            tk("sep", op("│"), "c-muted"),
+            tk("mdef", `${v("m")}<sub>trans</sub> = (${v("m′")}<sub>mat</sub> + 2${v("m′")}<sub>b</sub>)${v("L")}`, "c-teal")
+          ],
+          caption: "Faktor ½ dan ω_p² tereliminasi dari kedua ruas — menyisakan bentuk ringkas inersia tereduksi 1-DOF.",
+          note: "Setelah setengah dan ω_p² dicoret, kita peroleh persamaan ringkas J_sys = I_rot,eq + m_trans · R_p²."
+        },
+        {
+          kind: "eq",
+          surround: "yellow",
+          tokens: [
+            tk("irot", `${v("I")}<sub>rot,eq</sub> = 1.667,06 kg·m²`, "c-blue"),
+            tk("sep", op("+"), "c-muted"),
+            tk("mtv", `${v("m")}<sub>trans</sub>${v("R")}<sub>p</sub><sup>2</sup> = 5.226,67 kg·m²`, "c-green"),
+            tk("eq", op("=")),
+            tk("js", `${v("J")}<sub>sys</sub> = 6.893,73 kg·m²`, "c-yellow")
+          ],
+          caption: "Nilai Baseline (L = 250 m, Q = 600 t/h, R_p = 0,40 m): massa translasi mendominasi 75,8% total inersia sistem.",
+          note: "Pada konveyor baseline 250 m, total inersia tereduksi mencapai 6.893,73 kg·m², di mana tiga perempatnya berasal dari massa translasi material dan sabuk."
+        }
+      ]
+    },
+    {
+      id: "forces",
+      kicker: "SLIDE 03 · ZOOM-IN BENTANG MIRING & ROLLER IDLER",
+      title: "Gaya Hambat Bidang Miring & Deteksi Material Back-Slip",
+      badge: "ZOOM 2.6× · F_g, F_f & BACK-SLIP",
+      cam: { cx: 3.1, cy: 0.65, zoom: 2.6 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          cam: { cx: 3.1, cy: 0.65, zoom: 2.6 },
+          preset: "normal",
+          tokens: [
+            tk("fess", `${v("F")}<sub>e,ss</sub>`, "c-yellow"),
+            tk("eq", op("=")),
+            tk("fg", `${v("F")}<sub>g</sub>`, "c-red", "vec_fg"),
+            tk("pl", op("+")),
+            tk("ff", `${v("F")}<sub>f,idler</sub>`, "c-teal", "vec_ff")
+          ],
+          caption: "Zoom-in ke aliran material di atas roller idler: dua gaya hambat utama bekerja sejajar bidang miring θ = 12°.",
+          note: "Sekarang kamera zoom-in ke tengah bentang miring. Diagram benda bebas menunjukkan gaya gravitasi F_g yang menarik material ke bawah dan gaya gesek gelinding F_f pada roller idler."
+        },
+        {
+          kind: "eq",
+          cam: { cx: 3.1, cy: 0.65, zoom: 2.6 },
+          preset: "normal",
+          surround: "blue",
+          tokens: [
+            tk("fg", `${v("F")}<sub>g</sub> = ${v("m")}<sub>mat</sub>${v("g")} sin(${v("θ")})`, "c-red"),
+            tk("sep", op("│"), "c-muted"),
+            tk("ff", `${v("F")}<sub>f</sub> = ${v("f")}${v("g")} cos(${v("θ")})${v("L")}(${v("m′")}<sub>mat</sub> + 2${v("m′")}<sub>b</sub> + ${v("m′")}<sub>i</sub>)`, "c-teal"),
+            tk("arr", op("⇒"), "c-muted"),
+            tk("tot", "F<sub>e,ss</sub> = 41,84 kN", "c-yellow")
+          ],
+          caption: "Pada baseline 12°: gaya angkat gravitasi F_g = 33,99 kN (81,2%) dan gesekan idler F_f = 7,85 kN (18,8%).",
+          note: "Secara kuantitatif, gaya gravitasi menyumbang 33,99 kN sedangkan gesekan gelinding 200 roller idler menyumbang 7,85 kN, total beban tunak 41,84 kN."
+        },
+        {
+          kind: "eq",
+          cam: { cx: 3.1, cy: 1.15, zoom: 2.35 },
+          preset: "avalanche",
+          surround: "red",
+          tokens: [
+            tk("lhs", `${v("m")}${v("g")} sin(${v("θ")})`, "c-red", "vec_fg"),
+            tk("gt", op(">"), "c-red"),
+            tk("rhs", `${v("μ")}<sub>pb</sub>${v("m")}${v("g")} cos(${v("θ")})`, "c-orange", "vec_ff"),
+            tk("arr", op("⇒"), "c-muted"),
+            tk("tan", `tan(24°) = 0,445 > 0,22`, "c-red"),
+            tk("al", "⇒ BACK-SLIP!", "c-red")
+          ],
+          caption: "Skenario Material Back-Slip (θ = 24°, μ_pb = 0,22): komponen gravitasi melampaui gesekan statik sabuk — material meluncur mundur!",
+          note: "Lihat simulasi saat sudut kita naikkan ke 24° dengan gesekan material rendah μ_pb = 0,22: lapisan material langsung berubah merah dan meluncur mundur karena tan(θ) > μ_pb."
+        }
+      ]
+    },
+    {
+      id: "startup",
+      kicker: "SLIDE 04 · TRANSISI START-UP & LONJAKAN DAYA MOTOR",
+      title: "Dinamika Torsi & Profil Daya Start-up (0 → 12,5 s)",
+      badge: "LIVE START-UP · +20,6% PEAK",
+      cam: { cx: 3.6, cy: 0.75, zoom: 1.35 },
+      preset: "normal",
+      restartStartup: true,
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("fe", `${v("F")}<sub>e</sub>(${v("t")})`, "c-yellow"),
+            tk("eq", op("=")),
+            tk("fess", `${v("F")}<sub>e,ss</sub>`, "c-blue"),
+            tk("pl", op("+")),
+            tk("fin", `${v("m")}<sub>trans</sub>${v("a")}(${v("t")})`, "c-orange", "vec_fin"),
+            tk("sep", op("│"), "c-muted"),
+            tk("alp", `${v("α")}<sub>p</sub> = ${frac(`${v("a")}<sub>start</sub>`, `${v("R")}<sub>p</sub>`)} = 0,50 rad/s²`, "c-purple")
+          ],
+          caption: "Konveyor baru dinyalakan dari diam (a_start = 0,20 m/s²): gaya inersia translasi menambah beban sebesar +6,53 kN menjadi 48,37 kN.",
+          note: "Perhatikan konveyor yang baru mulai berakselerasi dari diam! Selama 12,5 detik fase start-up, gaya inersia m_trans · a_start menambahkan 6,53 kN di atas beban tunak."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("tau", `${v("τ")}<sub>m</sub>(${v("t")})`, "c-yellow"),
+            tk("eq", op("=")),
+            tk("tf", frac(`${v("F")}<sub>e,ss</sub>${v("R")}<sub>p</sub> + ${v("J")}<sub>sys</sub>${v("α")}<sub>p</sub>(${v("t")})`, `${v("i")}<sub>g</sub>${v("η")}`), "c-blue", "drive_shaft"),
+            tk("arr", op("⇒"), "c-muted"),
+            tk("tv", "897,01 → 743,81 N·m", "c-orange")
+          ],
+          caption: "Hukum Newton II rotasi pada poros drive pulley: torsi motor melewati rasio gearbox i_g = 25 dan efisiensi η = 0,90.",
+          note: "Dari keseimbangan torsi di poros drive pulley dibagi rasio gearbox 25 dan efisiensi 90%, torsi motor bertahan tinggi di 897,01 N·m selama start-up lalu turun ke 743,81 N·m saat tunak."
+        },
+        {
+          kind: "eq",
+          surround: "blue",
+          tokens: [
+            tk("pm", `${v("P")}<sub>motor</sub>(${v("t")})`, "c-blue"),
+            tk("eq", op("=")),
+            tk("pf", frac(`${v("τ")}<sub>m</sub>(${v("t")}) · ${v("i")}<sub>g</sub> ${v("ω")}<sub>p</sub>(${v("t")})`, "1000"), "c-yellow"),
+            tk("u", "[kW]", "c-muted")
+          ],
+          caption: "Grafik P_motor(t) langsung di atas konveyor: daya naik linear mencapai puncak 140,16 kW pada t = 12,5 s, lalu turun seketika ke 116,22 kW.",
+          note: "Lihat kurva daya P_motor(t) di atas konveyor. Karena torsi konstan sedangkan kecepatan sudut ω_p naik linear, daya naik hingga puncak 140,16 kW tepat sebelum kecepatan nominal tercapai."
+        },
+        {
+          kind: "eq",
+          surround: "yellow",
+          tokens: [
+            tk("pk", "P<sub>peak</sub> = 140,16 kW", "c-red"),
+            tk("vs", op("vs"), "c-muted"),
+            tk("ss", "P<sub>ss</sub> = 116,22 kW", "c-blue"),
+            tk("pct", "(+20,6% lonjakan daya start-up)", "c-yellow")
+          ],
+          caption: "Implikasi desain: pemilihan motor penggerak wajib menampung lonjakan inersia +20,6% pada fase start-up.",
+          note: "Lonjakan +20,6% ini membuktikan mengapa perhitungan dinamika rotasi start-up wajib dilakukan, bukan hanya mengandalkan daya tunak."
+        }
+      ]
+    },
+    {
+      id: "euler",
+      kicker: "SLIDE 05 · SUPER ZOOM DRIVE PULLEY (β = 210°)",
+      title: "Batas Traksi Sabuk Euler-Eytelwein (SF_slip)",
+      badge: "ZOOM 3.2× · EULER-EYTELWEIN",
+      cam: { cx: 6.1, cy: 0.92, zoom: 3.2 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("rat", frac(`${v("T")}<sub>1</sub>`, `${v("T")}<sub>2</sub>`), "c-yellow", "vec_t1"),
+            tk("le", op("≤")),
+            tk("emu", `e<sup>${v("μ")}${v("β")}</sup>`, "c-teal", "arc_beta"),
+            tk("sep", op("│"), "c-muted"),
+            tk("t1", `${v("T")}<sub>1</sub>`, "c-yellow", "vec_t1"),
+            tk("mn", op("−")),
+            tk("t2", `${v("T")}<sub>2</sub>`, "c-blue", "vec_t2"),
+            tk("eq", op("=")),
+            tk("fe", `${v("F")}<sub>e</sub>`, "c-orange")
+          ],
+          caption: "Super Zoom Drive Pulley: sisi masuk T₁ (kuning), sisi kendur T₂ (biru), dan sudut lilit β = 210° memenuhi hukum Euler-Eytelwein.",
+          note: "Kamera super zoom tepat ke drive pulley. Perhatikan busur lilit sabuk β = 210°: sisi atas adalah sisi tegang T₁, sisi bawah adalah sisi kendur T₂ yang dijaga pemberat take-up."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("one", "1", "c-white"),
+            tk("pl", op("+")),
+            tk("fet2", frac(`${v("F")}<sub>e</sub>(${v("t")})`, `${v("T")}<sub>2,pasang</sub>`), "c-orange"),
+            tk("le", op("≤")),
+            tk("emu", `e<sup>${v("μ")}${v("β")}</sup>`, "c-teal")
+          ],
+          caption: "Substitusi T₁ = T₂ + F_e menghubungkan langsung beban tarik F_e(t) dengan tegangan pemberat T₂,pasang.",
+          note: "Dengan mensubstitusikan T₁ = T₂ + F_e ke dalam batas Euler-Eytelwein, kita bisa langsung mengecek kecukupan tegangan pemberat T₂."
+        },
+        {
+          kind: "eq",
+          surround: "green",
+          tokens: [
+            tk("sf", `${v("SF")}<sub>slip</sub>(${v("t")})`, "c-green"),
+            tk("eq", op("=")),
+            tk("sff", frac(`e<sup>${v("μ")}${v("β")}</sup>`, `1 + ${frac(`${v("F")}<sub>e</sub>(${v("t")})`, `${v("T")}<sub>2,pasang</sub>`)}`), "c-teal"),
+            tk("ge", op("≥"), "c-green"),
+            tk("one", "1,0", "c-green"),
+            tk("val", "(Normal: 1,514 → 1,643 ✓)", "c-yellow")
+          ],
+          caption: "Faktor Keamanan Selip Euler-Eytelwein: operasi bebas selip selama SF_slip ≥ 1,0 di fase start-up maupun tunak.",
+          note: "Pada operasi normal dengan μ = 0,35 dan T₂ = 35 kN, faktor keamanan terendah saat start-up adalah 1,514 dan naik ke 1,643 saat tunak — keduanya aman di atas 1,0."
+        }
+      ]
+    },
+    {
+      id: "stress",
+      kicker: "SLIDE 06 · UJI BATAS EKSTREM & SENSITIVITAS STUDY CASE",
+      title: "Pulley Lagging Slip, Heavy Overload & Sensitivitas Q / f",
+      badge: "STRESS TEST · SF < 1,0",
+      cam: { cx: 6.1, cy: 0.92, zoom: 3.1 },
+      preset: "pulley_slip",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          cam: { cx: 6.1, cy: 0.92, zoom: 3.1 },
+          preset: "pulley_slip",
+          surround: "red",
+          tokens: [
+            tk("st", "PULLEY LAGGING SLIP:", "c-red"),
+            tk("mu", "μ = 0,14", "c-orange", "comp_drive"),
+            tk("sp1", op("·"), "c-muted"),
+            tk("t2", "T₂ = 14 kN", "c-yellow"),
+            tk("arr", op("⇒"), "c-muted"),
+            tk("sf", "SF_min = 0,323 < 1,0", "c-red"),
+            tk("al", "⚠ SELIP!", "c-red")
+          ],
+          caption: "Lagging puli aus (μ = 0,14) & T₂ rendah: drive pulley berputar cepat namun sabuk tertahan — melanggar batas Euler-Eytelwein!",
+          note: "Lihat visualisasi stress test pertama: drive pulley menyala merah dan berputar kencang sambil memercik karena lagging aus (μ = 0,14) dan T₂ hanya 14 kN, sehingga SF jatuh ke 0,323."
+        },
+        {
+          kind: "eq",
+          cam: { cx: 3.6, cy: 0.85, zoom: 1.4 },
+          preset: "overload",
+          surround: "orange",
+          tokens: [
+            tk("st", "HEAVY OVERLOAD:", "c-orange"),
+            tk("q", "Q = 1.450 t/h · θ = 16°", "c-yellow"),
+            tk("sep", op("│"), "c-muted"),
+            tk("p", "P_peak = 388,65 kW", "c-red"),
+            tk("sep2", op("│"), "c-muted"),
+            tk("sf", "SF_min = 1,122", "c-orange")
+          ],
+          caption: "Beban berlebih 1.450 t/h (2,4× baseline): tumpukan material menebal, inersia melonjak ke 10.671,5 kg·m², daya puncak hampir 389 kW.",
+          note: "Kamera mundur untuk skenario Heavy Bulk Overload 1.450 ton/jam di kemiringan 16°. Tumpukan material menebal, J_sys naik di atas 10.600 kg·m², dan daya puncak melonjak hampir 3 kali lipat menjadi 388,65 kW."
+        },
+        {
+          kind: "study_cases",
+          cam: { cx: 3.4, cy: 0.55, zoom: 1.05 },
+          preset: "normal",
+          caption: "Validasi 4 Study Case Sensitivitas (nasywan.tex): kapasitas Q berbanding lurus dengan daya & menurunkan margin SF, sedangkan keausan idler f menaikkan rugi gesek.",
+          note: "Di layar tampil ringkasan 4 study case dari laporan: menaikkan kapasitas Q dari 300 ke 900 t/h menaikkan daya tunak dari 64,1 kW ke 168,3 kW, sementara keausan idler f = 0,030 menambah beban daya +7,9 kW."
+        }
+      ]
+    },
+    {
+      id: "validation",
+      kicker: "SLIDE 07 · VALIDASI PYTHON 60 Hz vs MATLAB & DEMO LIVE",
+      title: "Validasi Numerik Presisi & Demo Interaktif 4 Skenario",
+      badge: "GALAT < 0,003% · LIVE DEMO",
+      cam: { cx: 3.4, cy: 0.5, zoom: 1.0 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "validation",
+          note: "Untuk validasi paper, data ekspor conveyor_telemetry.csv dari simulator Python 60 Hz dibandingkan langsung terhadap solusi analitik 1-DOF di MATLAB. Kurva daya P_motor(t) berimpit sempurna dengan galat maksimum daya hanya 0,0006% dan seluruh 10 variabel di bawah 0,003%."
+        },
+        {
+          kind: "demo",
+          note: "Terima kasih atas perhatiannya. Pada sesi diskusi, keempat tombol skenario dan tombol Ulang Start-up di bawah bisa langsung diklik untuk menguji simulasi konveyor secara live."
+        }
+      ]
+    }
+  ];
+
+  /* ===================== APP STATE & CAMERA ===================== */
+  const app = {
+    slideIdx: 0,
+    beatIdx: 0,
+    beatStart: performance.now(),
+    cam: { cx: 3.4, cy: 0.45, zoom: 1.0 },
+    targetCam: { cx: 3.4, cy: 0.45, zoom: 1.0 },
+    anchors: {},
+    traces: [],
+    laser: false,
+    laserTrail: [],
+    notesOpen: false,
+    overviewOpen: false,
+    blackout: false,
+    idleTimer: null,
+    lastPerf: performance.now()
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const simCanvas = $("sim-canvas");
+  const overlayCanvas = $("overlay-canvas");
+  const sCtx = simCanvas.getContext("2d");
+  const oCtx = overlayCanvas.getContext("2d");
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    [simCanvas, overlayCanvas].forEach((c) => {
+      c.width = Math.max(1, Math.round(window.innerWidth * dpr));
+      c.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+  window.addEventListener("resize", resizeCanvases);
+
+  /* World <-> Screen Coordinate Transform (Safe Positive Scale) */
+  function getBaseScale(w, h) {
+    const safeW = Math.max(120, w || 0);
+    const safeH = Math.max(120, h || 0);
+    return Math.max(0.5, Math.min((safeW - 60) / 11.2, (safeH - 60) / 6.2));
+  }
+
+  function worldToScreen(wx, wy) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const sc = getBaseScale(w, h) * app.cam.zoom;
+    return [
+      w * 0.5 + (wx - app.cam.cx) * sc,
+      h * 0.5 - (wy - app.cam.cy) * sc
+    ];
+  }
+
+  function setAnchorWorld(name, wx, wy) {
+    const [sx, sy] = worldToScreen(wx, wy);
+    app.anchors[name] = { x: sx, y: sy };
+  }
+
+  /* ===================== DRAWING HELPERS ===================== */
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Array.isArray(r) ? r : [r, r, r, r];
+    const m = Math.min(Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+    const [tl, tr, br, bl] = rad.map((val) => Math.min(val, m));
+    ctx.beginPath();
+    ctx.moveTo(x + tl, y);
+    ctx.lineTo(x + w - tr, y);
+    ctx.arcTo(x + w, y, x + w, y + tr, tr);
+    ctx.lineTo(x + w, y + h - br);
+    ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+    ctx.lineTo(x + bl, y + h);
+    ctx.arcTo(x, y + h, x, y + h - bl, bl);
+    ctx.lineTo(x, y + tl);
+    ctx.arcTo(x, y, x + tl, y, tl);
+    ctx.closePath();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, col, lw = 2.6, head = 9) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+    ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function computePulleyTangents(Lvis, Rtail, Rp) {
+    const dy = Rtail - Rp;
+    const dist = Math.hypot(Lvis, dy);
+    const phiC = Math.atan2(dy, Lvis);
+    const sinG = clamp((Rp - Rtail) / Math.max(0.01, dist), -0.99, 0.99);
+    const gamma = Math.asin(sinG);
+    const alphaTop = Math.PI * 0.5 + phiC + gamma;
+    const alphaBot = -Math.PI * 0.5 + phiC - gamma;
+    return {
+      alphaTop, alphaBot,
+      tailBot: [Rtail * Math.cos(alphaBot), -Rtail + Rtail * Math.sin(alphaBot)]
+    };
+  }
+
+  /* ===================== 2D CONVEYOR SIMULATION RENDERER ===================== */
+  function renderConveyorWorld(ctx, w, h) {
+    if (!w || !h || w < 10 || h < 10) return;
+
+    ctx.fillStyle = COL.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const sc = Math.max(0.5, getBaseScale(w, h) * app.cam.zoom);
+    const px = worldToScreen;
+
+    const thetaRad = sim.theta_deg * Math.PI / 180;
+    const cosTh = Math.cos(thetaRad);
+    const sinTh = Math.sin(thetaRad);
+    const toWorld = (xl, yl) => [xl * cosTh - yl * sinTh, xl * sinTh + yl * cosTh];
+    const lpx = (xl, yl) => {
+      const [wx, wy] = toWorld(xl, yl);
+      return px(wx, wy);
+    };
+
+    // Subtle Manim World Grid
+    ctx.strokeStyle = "rgba(236, 239, 244, 0.045)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = -4; gx <= 14; gx += 1) {
+      const [x0, y0] = px(gx, -5);
+      const [x1, y1] = px(gx, 8);
+      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    }
+    for (let gy = -5; gy <= 8; gy += 1) {
+      const [x0, y0] = px(-4, gy);
+      const [x1, y1] = px(14, gy);
+      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    }
+    ctx.stroke();
+
+    const Lvis = sim.L_vis;
+    const Rp = sim.R_p;
+    const Rtail = sim.R_tail;
+    const Ri = sim.R_i;
+    const si = sim.s_i;
+    const tangents = computePulleyTangents(Lvis, Rtail, Rp);
+
+    // 1. Structural Steel Frame & Idler Brackets
+    const f0 = lpx(-0.08, -0.14);
+    const f1 = lpx(Lvis + 0.08, -0.14);
+    const f2 = lpx(Lvis + 0.08, -0.34);
+    const f3 = lpx(-0.08, -0.34);
+    ctx.fillStyle = "rgba(23, 32, 44, 0.85)";
+    ctx.strokeStyle = "#2E3F54";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(f0[0], f0[1]); ctx.lineTo(f1[0], f1[1]); ctx.lineTo(f2[0], f2[1]); ctx.lineTo(f3[0], f3[1]);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = "#3E526A";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let xI = si; xI < Lvis - 0.15; xI += si) {
+      const [ax, ay] = lpx(xI, -Ri - 0.01);
+      const [bx, by] = lpx(xI, -0.34);
+      ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+    }
+    ctx.stroke();
+
+    // 2. Discharge Chute Box
+    const [headWx, headWy] = toWorld(Lvis, -Rp);
+    const [bLeft, bTop] = px(headWx + 0.20, headWy - 0.05);
+    const [bRight, bBot] = px(headWx + 1.85, headWy - 1.35);
+    ctx.fillStyle = "rgba(18, 25, 36, 0.55)";
+    ctx.fillRect(bLeft, bTop, bRight - bLeft, bBot - bTop);
+    ctx.strokeStyle = "#33445B";
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(bLeft, bTop, bRight - bLeft, bBot - bTop);
+    ctx.setLineDash([]);
+
+    // 3. Feed Hopper & Support Column
+    const feedW = toWorld(0.22, 0.02);
+    const hop = {
+      cx: feedW[0] - 0.14,
+      yBot: feedW[1] + 0.14,
+      yMid: feedW[1] + 0.54,
+      yTop: feedW[1] + 0.96,
+      hTop: 0.44, hMid: 0.36, hBot: 0.13
+    };
+
+    const colX = hop.cx - 0.56;
+    ctx.fillStyle = "#17202C"; ctx.strokeStyle = "#D97706"; ctx.lineWidth = 1.4;
+    const [c0x, c0y] = px(colX - 0.05, hop.yMid + 0.02);
+    const [c1x, c1y] = px(colX + 0.05, hop.yBot - 0.44);
+    ctx.fillRect(c0x, c0y, c1x - c0x, c1y - c0y); ctx.strokeRect(c0x, c0y, c1x - c0x, c1y - c0y);
+
+    const hopShell = [
+      px(hop.cx - hop.hTop, hop.yTop), px(hop.cx + hop.hTop, hop.yTop),
+      px(hop.cx + hop.hMid, hop.yMid), px(hop.cx + hop.hBot, hop.yBot),
+      px(hop.cx - hop.hBot, hop.yBot), px(hop.cx - hop.hMid, hop.yMid)
+    ];
+    ctx.fillStyle = "rgba(22, 32, 48, 0.86)";
+    ctx.strokeStyle = COL.orange; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    hopShell.forEach(([hx, hy], i) => (i ? ctx.lineTo(hx, hy) : ctx.moveTo(hx, hy)));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Hopper material fill
+    const hopFill = [
+      px(hop.cx - hop.hMid * 0.9, hop.yMid + 0.14), px(hop.cx + hop.hMid * 0.6, hop.yMid - 0.04),
+      px(hop.cx + hop.hBot * 0.85, hop.yBot), px(hop.cx + hop.hBot * 0.85, hop.yBot - 0.24),
+      px(hop.cx - hop.hBot * 0.85, hop.yBot - 0.26), px(hop.cx - hop.hBot * 0.85, hop.yBot)
+    ];
+    ctx.fillStyle = "rgba(217, 145, 58, 0.65)";
+    ctx.beginPath();
+    hopFill.forEach(([hx, hy], i) => (i ? ctx.lineTo(hx, hy) : ctx.moveTo(hx, hy)));
+    ctx.closePath(); ctx.fill();
+
+    // 4. Bulk Material Bed with Catenary Belt Sag
+    const sagVis = clamp(sim.sag_max_m * 7.5, 0.005, 0.06);
+    const beltSagY = (xl) => {
+      if (xl <= 0.1 || xl >= Lvis - 0.1) return 0;
+      const xi = (((xl % si) + si) % si) / si;
+      return -sagVis * 4.0 * xi * (1.0 - xi);
+    };
+    const bedH = clamp(0.085 + sim.m_mat_per_m * 0.0011, 0.09, 0.25);
+
+    const streamGrad = ctx.createLinearGradient(...lpx(0.05, 0), ...lpx(Lvis + 0.4, 0));
+    if (sim.material_slipping) {
+      streamGrad.addColorStop(0, "rgba(185, 118, 56, 0.72)");
+      streamGrad.addColorStop(0.2, "rgba(252, 98, 85, 0.76)");
+      streamGrad.addColorStop(1, "rgba(252, 98, 85, 0.80)");
+    } else {
+      streamGrad.addColorStop(0, "rgba(217, 145, 58, 0.74)");
+      streamGrad.addColorStop(0.24, "rgba(131, 193, 103, 0.68)");
+      streamGrad.addColorStop(0.9, "rgba(92, 208, 179, 0.72)");
+      streamGrad.addColorStop(1, "rgba(247, 220, 111, 0.84)");
+    }
+
+    const wrapA = sim.v_bulk > 0.15 ? clamp(0.18 + sim.v_bulk * 0.06, 0.14, 0.45) : 0.12;
+    ctx.fillStyle = streamGrad;
+    ctx.beginPath();
+    const samples = 56;
+    for (let i = 0; i <= samples; i++) {
+      const xl = 0.08 + ((Lvis - 0.08) * i) / samples;
+      const heap = xl < 0.55 ? 0.04 * Math.cos(((xl - 0.22) / 0.35) * Math.PI * 0.5) : 0;
+      const [bx, by] = lpx(xl, beltSagY(xl) + bedH + Math.max(0, heap));
+      if (i === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+    }
+    for (let s = 1; s <= 10; s++) {
+      const a = Math.PI * 0.5 - (wrapA * s) / 10;
+      const ro = Rp + bedH * (1 - 0.12 * (s / 10));
+      const [wx, wy] = lpx(Lvis + ro * Math.cos(a), -Rp + ro * Math.sin(a));
+      ctx.lineTo(wx, wy);
+    }
+    for (let s = 10; s >= 0; s--) {
+      const a = Math.PI * 0.5 - (wrapA * s) / 10;
+      const [wx, wy] = lpx(Lvis + Rp * Math.cos(a), -Rp + Rp * Math.sin(a));
+      ctx.lineTo(wx, wy);
+    }
+    for (let i = samples; i >= 0; i--) {
+      const xl = 0.08 + ((Lvis - 0.08) * i) / samples;
+      const [bx, by] = lpx(xl, beltSagY(xl));
+      ctx.lineTo(bx, by);
+    }
+    ctx.closePath(); ctx.fill();
+
+    // Animated texture stripes inside bulk bed (shows forward flow or red back-slip!)
+    const pitch = 0.42;
+    const offStr = ((sim.bulkTravel % pitch) + pitch) % pitch;
+    ctx.strokeStyle = sim.material_slipping ? "rgba(255, 224, 224, 0.80)" : "rgba(236, 253, 245, 0.58)";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    for (let xl = 1.2 + offStr; xl < Lvis - 0.05; xl += pitch) {
+      const y0 = beltSagY(xl) + 0.02;
+      const [xB, yB] = lpx(xl, y0);
+      const [xT, yT] = lpx(xl + (sim.material_slipping ? -0.08 : 0.08), y0 + bedH - 0.03);
+      ctx.moveTo(xB, yB); ctx.lineTo(xT, yT);
+    }
+    ctx.stroke();
+
+    // Parabolic Discharge Plume
+    if (sim.v_bulk > 0.15) {
+      const sepA = Math.PI * 0.5 - wrapA;
+      const [inW, inWy] = toWorld(Lvis + Rp * Math.cos(sepA), -Rp + Rp * Math.sin(sepA));
+      const [outW, outWy] = toWorld(Lvis + (Rp + bedH * 0.88) * Math.cos(sepA), -Rp + (Rp + bedH * 0.88) * Math.sin(sepA));
+      const tanA = thetaRad - wrapA;
+      const vxW = sim.v_bulk * Math.cos(tanA);
+      const vyW = sim.v_bulk * Math.sin(tanA);
+      const up = [], lo = [];
+      for (let s = 0; s <= 16; s++) {
+        const dtF = (0.50 * s) / 16;
+        const dx = vxW * dtF;
+        const dy = vyW * dtF - 0.5 * 9.81 * dtF * dtF;
+        const sp = 0.07 * (s / 16);
+        up.push(px(outW + dx + sp, outWy + dy));
+        lo.push(px(inW + dx - sp * 0.3, inWy + dy));
+      }
+      const pGrad = ctx.createLinearGradient(up[0][0], up[0][1], up[16][0], up[16][1]);
+      pGrad.addColorStop(0, "rgba(247, 220, 111, 0.85)");
+      pGrad.addColorStop(0.55, "rgba(255, 134, 47, 0.65)");
+      pGrad.addColorStop(1, "rgba(255, 134, 47, 0.12)");
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      up.forEach(([ux, uy], i) => (i ? ctx.lineTo(ux, uy) : ctx.moveTo(ux, uy)));
+      for (let s = 16; s >= 0; s--) ctx.lineTo(lo[s][0], lo[s][1]);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // 5. Skirtboard at Loading Zone
+    const skPts = [lpx(0.04, 0.02), lpx(1.85, 0.02), lpx(1.85, 0.25), lpx(0.04, 0.25)];
+    ctx.fillStyle = "rgba(26, 36, 50, 0.88)"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    skPts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // 6. Conveyor Belt Loop + Moving Cleats
+    const [tailPx, tailPy] = lpx(0, -Rtail);
+    const [drivePx, drivePy] = lpx(Lvis, -Rp);
+    const rTailPx = Math.max(4, Rtail * sc);
+    const rDrivePx = Math.max(5, Rp * sc);
+
+    ctx.strokeStyle = "#94A3B8";
+    ctx.lineWidth = Math.max(3.5, 0.044 * sc);
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const xl = (Lvis * i) / 64;
+      const [bx, by] = lpx(xl, beltSagY(xl));
+      if (i === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+    }
+    ctx.arc(drivePx, drivePy, rDrivePx, -tangents.alphaTop - thetaRad, -tangents.alphaBot - thetaRad, false);
+    const [tbx, tby] = lpx(tangents.tailBot[0], tangents.tailBot[1]);
+    ctx.lineTo(tbx, tby);
+    ctx.arc(tailPx, tailPy, rTailPx, -tangents.alphaBot - thetaRad, -tangents.alphaTop - thetaRad, false);
+    ctx.stroke();
+
+    const cleatPitch = Lvis / 16;
+    const cOff = ((sim.beltTravel % cleatPitch) + cleatPitch) % cleatPitch;
+    ctx.fillStyle = "#E2E8F0";
+    for (let k = 0; k < 16; k++) {
+      const xl = k * cleatPitch + cOff;
+      if (xl > Lvis) continue;
+      const [cx, cy] = lpx(xl, beltSagY(xl) + 0.012);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-thetaRad);
+      ctx.fillRect(-2.6, -1.6, 5.2, 3.2);
+      ctx.restore();
+    }
+
+    // 7. Carrying Idler Rollers (Rotating Spokes)
+    const idlerTh = sim.beltTravel / Math.max(0.02, Ri);
+    const irPx = Math.max(3, Ri * sc);
+    const spCos = Math.cos(-idlerTh + thetaRad);
+    const spSin = Math.sin(-idlerTh + thetaRad);
+    for (let xI = si; xI < Lvis - 0.15; xI += si) {
+      const [ix, iy] = lpx(xI, -Ri - 0.01);
+      ctx.fillStyle = "#162030"; ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(ix, iy, irPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = COL.teal; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ix + irPx * spCos, iy - irPx * spSin); ctx.stroke();
+    }
+
+    // 8. Drive Train Schematic (Gearbox I_g + Motor I_m mounted beside Drive Pulley)
+    const [gearWx, gearWy] = [headWx + 0.92, headWy + 0.62];
+    const [motWx, motWy] = [headWx + 1.72, headWy + 0.62];
+    const [gx, gy] = px(gearWx, gearWy);
+    const [mx, my] = px(motWx, motWy);
+
+    // Shaft connector
+    ctx.strokeStyle = "#64748B"; ctx.lineWidth = Math.max(2.5, 0.07 * sc);
+    ctx.beginPath(); ctx.moveTo(drivePx, drivePy); ctx.lineTo(gx, gy); ctx.lineTo(mx, my); ctx.stroke();
+
+    // Gearbox box
+    const gHalf = Math.max(10, 0.28 * sc);
+    ctx.fillStyle = "rgba(18, 28, 44, 0.92)";
+    ctx.strokeStyle = COL.blue; ctx.lineWidth = 1.8;
+    roundRect(ctx, gx - gHalf, gy - gHalf, gHalf * 2, gHalf * 2, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = COL.blue;
+    ctx.font = `700 ${Math.max(8, Math.min(12, sc * 0.18))}px ui-monospace, monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText("i_g=25", gx, gy + 3);
+
+    // Motor housing
+    const mW = Math.max(14, 0.36 * sc);
+    const mH = Math.max(10, 0.25 * sc);
+    ctx.fillStyle = "rgba(28, 20, 44, 0.92)";
+    ctx.strokeStyle = COL.purple; ctx.lineWidth = 1.8;
+    roundRect(ctx, mx - mW, my - mH, mW * 2, mH * 2, 6);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = COL.purple;
+    ctx.fillText("MOTOR", mx, my + 3);
+    ctx.textAlign = "left";
+
+    // 9. Tail Pulley & Drive Pulley
+    const drawPulley = (pxc, pyc, rPx, rotAngle, rimCol, spokeCol, lagging, slipping) => {
+      ctx.fillStyle = "#111822";
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 2.8;
+      if (slipping) { ctx.shadowColor = COL.red; ctx.shadowBlur = 18; }
+      ctx.beginPath(); ctx.arc(pxc, pyc, rPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = "rgba(148,163,184,0.28)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(pxc, pyc, Math.max(2, rPx * 0.82), 0, Math.PI * 2); ctx.stroke();
+
+      if (lagging) {
+        ctx.strokeStyle = rimCol; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let k = 0; k < 16; k++) {
+          const ang = -rotAngle + (k * Math.PI * 2) / 16;
+          ctx.moveTo(pxc + rPx * 0.84 * Math.cos(ang), pyc - rPx * 0.84 * Math.sin(ang));
+          ctx.lineTo(pxc + rPx * 0.97 * Math.cos(ang), pyc - rPx * 0.97 * Math.sin(ang));
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = spokeCol; ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const ang = -rotAngle + (k * Math.PI) / 2;
+        ctx.moveTo(pxc, pyc);
+        ctx.lineTo(pxc + rPx * 0.82 * Math.cos(ang), pyc - rPx * 0.82 * Math.sin(ang));
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#1E293B"; ctx.strokeStyle = spokeCol; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pxc, pyc, Math.max(4, rPx * 0.22), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Slip sparks when Euler-Eytelwein violated!
+      if (slipping) {
+        ctx.fillStyle = COL.yellow;
+        for (let sp = 0; sp < 8; sp++) {
+          const a = -0.7 + sp * 0.35 + Math.sin(sim.t * 14 + sp) * 0.15;
+          const dist = rPx + 4 + ((sim.t * 40 + sp * 7) % 14);
+          ctx.beginPath();
+          ctx.arc(pxc + Math.cos(a) * dist, pyc + Math.sin(a) * dist, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+
+    drawPulley(tailPx, tailPy, rTailPx, sim.theta_tail, COL.blue, "#7DD3FC", false, false);
+    drawPulley(
+      drivePx, drivePy, rDrivePx, sim.theta_p,
+      sim.pulley_slipping ? COL.red : COL.orange,
+      sim.pulley_slipping ? "#FCA5A5" : "#FDBA74",
+      true, sim.pulley_slipping
+    );
+
+    // Inclination angle indicator near tail pulley
+    const refY = tailPy + rTailPx + 14;
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(tailPx - 10, refY); ctx.lineTo(tailPx + 80, refY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = COL.yellow; ctx.font = "600 11px ui-monospace, monospace";
+    ctx.fillText(`θ = ${sim.theta_deg.toFixed(1)}°`, tailPx + 46, refY - 5);
+
+    // Soft Spotlight Vignette when zoomed in
+    if (app.cam.zoom > 1.25) {
+      const alpha = clamp((app.cam.zoom - 1.25) * 0.24, 0, 0.56);
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.44, Math.min(w, h) * 0.18, w * 0.5, h * 0.44, Math.max(w, h) * 0.68);
+      vig.addColorStop(0, "rgba(11, 14, 20, 0)");
+      vig.addColorStop(1, `rgba(5, 7, 11, ${alpha.toFixed(2)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 10. Slide-Specific Physics Vector Overlays
+    renderSlideWorldOverlays(ctx, sc, px, lpx, toWorld, headWx, headWy, gearWx, gearWy, motWx, motWy);
+  }
+
+  function renderSlideWorldOverlays(ctx, sc, px, lpx, toWorld, headWx, headWy, gearWx, gearWy, motWx, motWy) {
+    const slide = SLIDES[app.slideIdx];
+    const b = app.beatIdx;
+    const bt = clamp((performance.now() - app.beatStart) / 700, 0, 1);
+    app.anchors = {};
+
+    const [midWx, midWy] = toWorld(3.25, 0.14);
+    const [idlWx, idlWy] = toWorld(4.2, -0.09);
+
+    if (slide.id === "title" && b >= 1) {
+      const tags = [
+        { wx: -0.1, wy: 0.7, t: "Hopper", c: COL.orange },
+        { wx: 0.0, wy: -0.32, t: "Tail I_tail", c: COL.blue },
+        { wx: idlWx, wy: idlWy, t: "Idler N_i·I_i", c: COL.teal },
+        { wx: midWx, wy: midWy + 0.15, t: "Material m_trans", c: COL.green },
+        { wx: headWx, wy: headWy, t: "Drive I_p", c: COL.yellow },
+        { wx: gearWx, wy: gearWy, t: "Gear I_g", c: COL.blue },
+        { wx: motWx, wy: motWy, t: "Motor I_m", c: COL.purple }
+      ];
+      tags.forEach((tg, i) => {
+        const show = clamp(bt * 7 - i * 0.65, 0, 1);
+        if (show <= 0) return;
+        const [sx, sy] = px(tg.wx, tg.wy);
+        ctx.save();
+        ctx.globalAlpha = show;
+        ctx.strokeStyle = tg.c; ctx.lineWidth = 2;
+        ctx.shadowColor = tg.c; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(sx, sy, 13 + Math.sin(sim.t * 3 + i) * 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(11,14,20,0.88)";
+        roundRect(ctx, sx - 44, sy - 34, 88, 20, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = tg.c; ctx.font = "700 10px ui-monospace, monospace"; ctx.textAlign = "center";
+        ctx.fillText(tg.t, sx, sy - 21);
+        ctx.restore();
+      });
+    }
+
+    if (slide.id === "inertia") {
+      const rings = [
+        { wx: headWx, wy: headWy, lbl: "I_p", col: COL.orange, key: "comp_drive" },
+        { wx: gearWx, wy: gearWy, lbl: "I_g", col: COL.blue, key: "comp_gear" },
+        { wx: motWx, wy: motWy, lbl: "i_g²I_m", col: COL.purple, key: "comp_motor" },
+        { wx: idlWx, wy: idlWy, lbl: "I_idler", col: COL.teal, key: "comp_idler" },
+        { wx: midWx + 1.2, wy: midWy + 0.35, lbl: "m_trans·R_p²", col: COL.green, key: "comp_belt" }
+      ];
+      rings.forEach((rg) => {
+        const [sx, sy] = px(rg.wx, rg.wy);
+        ctx.save();
+        ctx.strokeStyle = rg.col; ctx.lineWidth = 2.2;
+        ctx.shadowColor = rg.col; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(sx, sy, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = rg.col; ctx.font = "italic 700 14px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText(rg.lbl, sx, sy - 24);
+        ctx.restore();
+        setAnchorWorld(rg.key, rg.wx, rg.wy);
+      });
+    }
+
+    if (slide.id === "forces") {
+      const [bx, by] = lpx(3.25, 0.24);
+      const th = sim.theta_deg * Math.PI / 180;
+      const cosT = Math.cos(th), sinT = Math.sin(th);
+      // Down-slope F_g vector (red)
+      drawArrow(ctx, bx, by, bx - 78 * cosT, by + 78 * sinT, COL.red, 3.2, 10);
+      // Down-slope rolling friction F_f vector (teal)
+      drawArrow(ctx, bx, by + 16, bx - 56 * cosT, by + 16 + 56 * sinT, COL.teal, 2.8, 9);
+      // Up-slope driving pull F_e,ss (yellow)
+      drawArrow(ctx, bx, by - 4, bx + 86 * cosT, by - 4 - 86 * sinT, COL.yellow, 3.2, 10);
+      // Vertical weight W = mg (muted)
+      drawArrow(ctx, bx, by, bx, by + 68, COL.purple, 2.2, 8);
+
+      ctx.save();
+      ctx.font = "italic 700 15px Georgia, serif";
+      ctx.fillStyle = COL.red; ctx.fillText("F_g = mg sin θ", bx - 125, by + 44);
+      ctx.fillStyle = COL.teal; ctx.fillText("F_f (idler)", bx - 102, by + 72);
+      ctx.fillStyle = COL.yellow; ctx.fillText("F_e,ss", bx + 78, by - 26);
+      ctx.fillStyle = COL.purple; ctx.fillText("mg", bx + 10, by + 66);
+      ctx.restore();
+
+      setAnchorWorld("vec_fg", midWx - 0.6, midWy - 0.1);
+      setAnchorWorld("vec_ff", midWx - 0.4, midWy - 0.25);
+    }
+
+    if (slide.id === "startup") {
+      // Live mini power curve P_motor(t) floating cleanly in upper-left world space
+      const w = window.innerWidth;
+      const gx0 = Math.max(34, w * 0.05);
+      const gy0 = 96;
+      const gw = Math.min(340, w * 0.28);
+      const gh = 136;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(11, 14, 20, 0.86)";
+      ctx.strokeStyle = "rgba(88, 196, 221, 0.35)";
+      ctx.lineWidth = 1.4;
+      roundRect(ctx, gx0, gy0, gw, gh, 12);
+      ctx.fill(); ctx.stroke();
+
+      const pL = gx0 + 34, pR = gx0 + gw - 14, pT = gy0 + 26, pB = gy0 + gh - 22;
+      const pw = pR - pL, ph = pB - pT;
+      ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB); ctx.stroke();
+
+      const tMax = 20.0;
+      const tCur = clamp(sim.t, 0, tMax);
+      const xPeak = pL + (12.5 / tMax) * pw;
+      const yPeak = pB - (140.16 / 165) * ph;
+      const ySS = pB - (116.22 / 165) * ph;
+
+      // Full reference outline
+      ctx.strokeStyle = "rgba(88, 196, 221, 0.25)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(pL, pB); ctx.lineTo(xPeak, yPeak); ctx.lineTo(xPeak, ySS); ctx.lineTo(pR, ySS); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Live traced progress up to sim.t
+      ctx.strokeStyle = COL.yellow; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(pL, pB);
+      if (tCur <= 12.5) {
+        const u = tCur / 12.5;
+        ctx.lineTo(pL + u * (xPeak - pL), pB + u * (yPeak - pB));
+      } else {
+        const u = (tCur - 12.5) / (tMax - 12.5);
+        ctx.lineTo(xPeak, yPeak); ctx.lineTo(xPeak, ySS);
+        ctx.lineTo(xPeak + u * (pR - xPeak), ySS);
+      }
+      ctx.stroke();
+
+      // Current live dot
+      const dotX = pL + (tCur / tMax) * pw;
+      const dotY = pB - clamp(sim.P_motor / 165, 0, 1) * ph;
+      ctx.fillStyle = COL.red;
+      ctx.beginPath(); ctx.arc(dotX, dotY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = COL.white; ctx.font = "700 10.5px ui-monospace, monospace";
+      ctx.fillText(`P_motor(t) = ${sim.P_motor.toFixed(1)} kW`, gx0 + 12, gy0 + 17);
+      ctx.fillStyle = COL.red; ctx.fillText("140,2 kW", xPeak - 24, yPeak - 6);
+      ctx.fillStyle = COL.blue; ctx.fillText("116,2 kW", pR - 54, ySS - 6);
+      ctx.restore();
+
+      setAnchorWorld("vec_fin", midWx, midWy);
+      setAnchorWorld("drive_shaft", headWx, headWy);
+    }
+
+    if (slide.id === "euler" || (slide.id === "stress" && b === 0)) {
+      const [dx, dy] = px(headWx, headWy);
+      const rPx = Math.max(12, sim.R_p * sc);
+
+      // Highlight 210° belt wrap arc
+      ctx.save();
+      ctx.strokeStyle = sim.pulley_slipping ? COL.red : COL.teal;
+      ctx.lineWidth = 7;
+      ctx.shadowColor = sim.pulley_slipping ? COL.red : COL.teal;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(dx, dy, rPx + 8, -Math.PI * 0.58 - sim.theta_deg * Math.PI / 180, Math.PI * 0.58 - sim.theta_deg * Math.PI / 180);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Tension vectors T1 (top tight) & T2 (bottom slack)
+      const th = sim.theta_deg * Math.PI / 180;
+      const cT = Math.cos(th), sT = Math.sin(th);
+      const t1x = dx - 18, t1y = dy - rPx - 8;
+      const t2x = dx - 10, t2y = dy + rPx + 8;
+      drawArrow(ctx, t1x, t1y, t1x - 95 * cT, t1y + 95 * sT, COL.yellow, 3.4, 10);
+      drawArrow(ctx, t2x, t2y, t2x - 68 * cT, t2y + 68 * sT, COL.blue, 3.0, 9);
+
+      ctx.font = "italic 700 16px Georgia, serif";
+      ctx.fillStyle = COL.yellow; ctx.fillText("T₁ (Sisi Tegang)", t1x - 165, t1y - 8);
+      ctx.fillStyle = COL.blue; ctx.fillText("T₂ (Sisi Kendur)", t2x - 148, t2y + 34);
+      ctx.fillStyle = sim.pulley_slipping ? COL.red : COL.teal;
+      ctx.fillText("β = 210°", dx + rPx + 18, dy + 6);
+      ctx.restore();
+
+      setAnchorWorld("vec_t1", headWx - 0.8, headWy + 0.45);
+      setAnchorWorld("vec_t2", headWx - 0.7, headWy - 0.45);
+      setAnchorWorld("arc_beta", headWx + 0.48, headWy);
+      setAnchorWorld("comp_drive", headWx, headWy);
+    }
+  }
+
+  /* ===================== FORMULA ENGINE (FLIGHT + FLIP + BOX) ===================== */
+  function createTokEl(item) {
+    const el = document.createElement("span");
+    el.className = `tok ${item.cls || "c-white"}`;
+    el.dataset.key = item.k;
+    if (item.origin) el.dataset.origin = item.origin;
+    el.innerHTML = item.html;
+    if (item.cancel) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "cancel-svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ln.setAttribute("x1", "4"); ln.setAttribute("y1", "88");
+      ln.setAttribute("x2", "96"); ln.setAttribute("y2", "12");
+      ln.setAttribute("class", "cancel-line");
+      svg.appendChild(ln);
+      el.appendChild(svg);
+    }
+    return el;
+  }
+
+  function addSurroundingBox(row, colorKey) {
+    const r = row.getBoundingClientRect();
+    const w = Math.max(40, r.width + 16);
+    const h = Math.max(30, r.height + 6);
+    const perim = 2 * (w + h);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "surround-svg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", "2"); rect.setAttribute("y", "2");
+    rect.setAttribute("width", String(w - 4)); rect.setAttribute("height", String(h - 4));
+    rect.setAttribute("class", "surround-rect");
+    const col = COL[colorKey] || COL.yellow;
+    rect.style.stroke = col;
+    rect.style.filter = `drop-shadow(0 0 10px ${col})`;
+    rect.style.strokeDasharray = String(perim);
+    rect.style.strokeDashoffset = String(perim);
+    svg.appendChild(rect);
+    row.appendChild(svg);
+  }
+
+  function spawnTrace(x0, y0, x1, y1, color) {
+    app.traces.push({ x0, y0, x1, y1, color: color || COL.yellow, start: performance.now(), dur: 920 });
+  }
+
+  function renderValidationChart() {
+    const c = $("val-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    c.width = Math.max(1, Math.round(rect.width * dpr));
+    c.height = Math.max(1, Math.round(rect.height * dpr));
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+
+    const prog = clamp((performance.now() - app.beatStart) / 1150, 0.05, 1);
+    ctx.clearRect(0, 0, w, h);
+
+    const pL = 42, pR = 14, pT = 24, pB = 24;
+    const pw = w - pL - pR, ph = h - pT - pB;
+
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pL, pT); ctx.lineTo(pL, pT + ph); ctx.lineTo(pL + pw, pT + ph); ctx.stroke();
+
+    const pFn = (t) => (t <= 12.5 ? (t / 12.5) * 140.158 : 116.221);
+    const N = 100;
+    const maxI = Math.floor(N * prog);
+
+    // MATLAB Analytical 1-DOF (solid cyan)
+    ctx.strokeStyle = COL.blue; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / N;
+      const x = pL + u * pw;
+      const y = pT + ph - (pFn(u * 25.0) / 160) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Python 60 Hz CSV (dashed yellow)
+    ctx.strokeStyle = COL.yellow; ctx.lineWidth = 2.0; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / N;
+      const x = pL + u * pw;
+      const y = pT + ph - (pFn(u * 25.0) / 160) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.fillStyle = COL.white; ctx.font = "600 10.5px ui-monospace, monospace";
+    ctx.fillText("P_motor(t) [kW] · t = 0–25,0 s", pL + 6, pT - 7);
+    ctx.fillStyle = COL.blue; ctx.fillText("— MATLAB 1-DOF", pL + pw - 190, pT + ph - 10);
+    ctx.fillStyle = COL.yellow; ctx.fillText("--- Python CSV", pL + pw - 86, pT + ph - 10);
+  }
+
+  function renderSlideUI(animate = true) {
+    const slide = SLIDES[app.slideIdx];
+    const beat = slide.beats[app.beatIdx];
+    app.beatStart = performance.now();
+
+    const cam = beat.cam || slide.cam;
+    app.targetCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom };
+    const targetPreset = beat.preset || slide.preset;
+    const shouldRestart = Boolean(slide.restartStartup && app.beatIdx === 0);
+    if (shouldRestart || (targetPreset && sim.preset !== targetPreset)) {
+      applySimPreset(targetPreset || "normal", shouldRestart);
+    }
+
+    $("slide-kicker").textContent = slide.kicker;
+    $("slide-title").textContent = slide.title;
+    $("slide-badge").textContent = slide.badge;
+    $("slide-header").classList.toggle("hidden-ui", slide.id === "title" && app.beatIdx === 0);
+
+    $("notes-label").textContent = `Slide ${app.slideIdx + 1} · Beat ${app.beatIdx + 1}`;
+    $("notes-body").textContent = beat.note || "";
+
+    $("status-num").textContent = `${String(app.slideIdx + 1).padStart(2, "0")} / ${String(SLIDES.length).padStart(2, "0")}`;
+    const dots = $("beat-dots");
+    dots.innerHTML = "";
+    slide.beats.forEach((_, i) => {
+      const d = document.createElement("div");
+      d.className = "beat-dot" + (i === app.beatIdx ? " active" : i < app.beatIdx ? " done" : "");
+      dots.appendChild(d);
+    });
+
+    let total = 0, passed = 0;
+    SLIDES.forEach((s, si) => {
+      total += s.beats.length;
+      if (si < app.slideIdx) passed += s.beats.length;
+      else if (si === app.slideIdx) passed += app.beatIdx + 1;
+    });
+    $("top-progress-fill").style.width = `${(passed / total) * 100}%`;
+
+    const overlay = $("stage-overlay");
+    overlay.className = "stage-overlay" + (slide.pos === "top" ? " pos-top" : "");
+
+    const prevRects = new Map();
+    if (animate) {
+      overlay.querySelectorAll(".tok[data-key]").forEach((el) => {
+        prevRects.set(el.dataset.key, el.getBoundingClientRect());
+      });
+    }
+
+    if (beat.kind === "hero") {
+      overlay.innerHTML = `
+        <div class="hero-overlay">
+          <div class="hero-title">Dinamika Rotasi 1-DOF Konveyor Sabuk Tambang</div>
+          <div class="hero-sub">Reduksi Inersia J_sys · Lonjakan Daya Start-up · Batas Traksi Euler-Eytelwein</div>
+          <div class="hero-pill">Fisika Terapan · Dinamika Rotasi · Tekan → atau Spasi</div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "callouts") {
+      overlay.innerHTML = `
+        <div class="math-dock">
+          <div class="beat-caption">${beat.caption}</div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "telemetry") {
+      overlay.innerHTML = `
+        <div class="tele-strip" id="live-tele-strip"></div>
+        <div class="math-dock">
+          <div class="beat-caption">${beat.caption}</div>
+        </div>`;
+      updateLiveTelemetryStrip();
+      return;
+    }
+
+    if (beat.kind === "study_cases") {
+      overlay.innerHTML = `
+        <div class="study-grid">
+          <div class="study-card">
+            <div class="study-title">Q = 300 t/h (Ringan)</div>
+            <div class="study-val">P_ss = 64,1 kW</div>
+            <div class="study-sub">P_peak 83,4 kW · SF 2,005</div>
+          </div>
+          <div class="study-card base">
+            <div class="study-title">Q = 600 t/h (Baseline)</div>
+            <div class="study-val">P_ss = 116,2 kW</div>
+            <div class="study-sub">P_peak 140,2 kW · SF 1,514</div>
+          </div>
+          <div class="study-card">
+            <div class="study-title">Q = 900 t/h (Berat)</div>
+            <div class="study-val">P_ss = 168,3 kW</div>
+            <div class="study-sub">P_peak 196,9 kW · SF 1,216</div>
+          </div>
+          <div class="study-card">
+            <div class="study-title">Idler Aus (f = 0,030)</div>
+            <div class="study-val">P_ss = 124,2 kW</div>
+            <div class="study-sub">P_peak 148,1 kW · SF 1,464</div>
+          </div>
+        </div>
+        <div class="math-dock">
+          <div class="beat-caption">${beat.caption}</div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "validation") {
+      overlay.innerHTML = `
+        <div class="val-card">
+          <div class="val-chart-wrap"><canvas id="val-canvas"></canvas></div>
+          <div class="val-metrics">
+            <h3>Validasi Python 60 Hz vs MATLAB (1-DOF)</h3>
+            <div class="val-row"><span>Daya Puncak / Tunak</span><span>140,16 / 116,22 kW</span></div>
+            <div class="val-row"><span>Galat Maks P_motor</span><span>0,0006 %</span></div>
+            <div class="val-row"><span>Galat Maks Torsi τ_m</span><span>0,0005 %</span></div>
+            <div class="val-row"><span>Galat Maks SF_slip</span><span>0,0019 %</span></div>
+            <div class="val-row"><span>Seluruh 10 Variabel</span><span>&lt; 0,003 % ✓</span></div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "demo") {
+      const btns = Object.keys(PRESETS).map((k) =>
+        `<button class="scen-btn ${sim.preset === k ? "active" : ""}" data-preset="${k}">${PRESETS[k].label}</button>`
+      ).join("") + `<button class="scen-btn restart-btn" id="btn-live-restart">↻ Ulang Start-up (0→v₀)</button>`;
+      overlay.innerHTML = `
+        <div class="tele-strip" id="live-tele-strip"></div>
+        <div class="scenario-bar" id="scenario-bar">${btns}</div>`;
+      updateLiveTelemetryStrip();
+      overlay.querySelectorAll(".scen-btn[data-preset]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          applySimPreset(btn.dataset.preset, false);
+          overlay.querySelectorAll(".scen-btn[data-preset]").forEach((b) => b.classList.toggle("active", b === btn));
+        };
+      });
+      const rBtn = $("btn-live-restart");
+      if (rBtn) {
+        rBtn.onclick = (e) => {
+          e.stopPropagation();
+          applySimPreset(sim.preset, true);
+        };
+      }
+      return;
+    }
+
+    // Equation Beat
+    let histHtml = "";
+    for (let i = Math.max(0, app.beatIdx - 1); i < app.beatIdx; i++) {
+      const pb = slide.beats[i];
+      if (pb.kind === "eq" && pb.tokens) {
+        const inner = pb.tokens.filter((t) => !t.cancel).map((t) => `<span class="${t.cls || "c-white"}">${t.html}</span>`).join("");
+        histHtml += `<div class="history-line">${inner}</div>`;
+      }
+    }
+
+    overlay.innerHTML = `
+      <div class="math-dock">
+        <div class="history-stack">${histHtml}</div>
+        <div class="eq-row" id="active-eq-row"></div>
+        <div class="beat-caption">${beat.caption || ""}</div>
+      </div>`;
+
+    const row = $("active-eq-row");
+    beat.tokens.forEach((t) => row.appendChild(createTokEl(t)));
+
+    if (animate) {
+      renderConveyorWorld(sCtx, window.innerWidth, window.innerHeight);
+      const traced = new Set();
+      row.querySelectorAll(".tok[data-key]").forEach((el) => {
+        const key = el.dataset.key;
+        const origKey = el.dataset.origin;
+        const nr = el.getBoundingClientRect();
+        const or = prevRects.get(key);
+
+        if (origKey && app.anchors[origKey] && !or) {
+          const orig = app.anchors[origKey];
+          const dx = orig.x - (nr.left + nr.width * 0.5);
+          const dy = orig.y - (nr.top + nr.height * 0.5);
+          el.style.transition = "none";
+          el.style.opacity = "0.2";
+          el.style.transform = `translate(${dx}px, ${dy}px) scale(0.75)`;
+          el.getBoundingClientRect();
+          el.style.transition = "transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease";
+          el.style.opacity = "1";
+          el.style.transform = "translate(0, 0) scale(1)";
+          if (!traced.has(origKey)) {
+            traced.add(origKey);
+            spawnTrace(orig.x, orig.y, nr.left + nr.width * 0.5, nr.top + nr.height * 0.5, COL.yellow);
+          }
+        } else if (or) {
+          const dx = or.left - nr.left;
+          const dy = or.top - nr.top;
+          const sx = or.width / Math.max(1, nr.width);
+          const sy = or.height / Math.max(1, nr.height);
+          el.style.transition = "none";
+          el.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+          el.getBoundingClientRect();
+          el.style.transition = "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)";
+          el.style.transform = "translate(0, 0) scale(1, 1)";
+        } else {
+          el.classList.add("tok-enter");
+        }
+      });
+    }
+
+    if (beat.surround) {
+      requestAnimationFrame(() => addSurroundingBox(row, beat.surround));
+    }
+  }
+
+  function updateLiveTelemetryStrip() {
+    const strip = $("live-tele-strip");
+    if (!strip) return;
+    const statusCls = sim.pulley_slipping ? "danger" : sim.material_slipping ? "warn" : "";
+    const statusTxt = sim.pulley_slipping ? "SELIP PULI (SF < 1)!" : sim.material_slipping ? "BACK-SLIP MATERIAL!" : "TRAKSI AMAN";
+    strip.innerHTML = `
+      <div class="tele-chip">v_belt: <strong>${sim.v_belt.toFixed(2)} m/s</strong></div>
+      <div class="tele-chip">P_motor: <strong>${sim.P_motor.toFixed(1)} kW</strong></div>
+      <div class="tele-chip">τ_m: <strong>${sim.tau_m.toFixed(1)} N·m</strong></div>
+      <div class="tele-chip">F_e: <strong>${(sim.F_e / 1000).toFixed(2)} kN</strong></div>
+      <div class="tele-chip">J_sys: <strong>${sim.J_sys.toFixed(1)} kg·m²</strong></div>
+      <div class="tele-chip ${statusCls}">SF_slip: <strong>${sim.SF_slip.toFixed(3)} · ${statusTxt}</strong></div>`;
+  }
+
+  /* ===================== OVERLAY (FLIGHT TRAILS & LASER) ===================== */
+  function renderOverlay(now) {
+    const w = window.innerWidth, h = window.innerHeight;
+    oCtx.clearRect(0, 0, w, h);
+
+    app.traces = app.traces.filter((tr) => now - tr.start < tr.dur);
+    app.traces.forEach((tr) => {
+      const u = (now - tr.start) / tr.dur;
+      const alpha = Math.sin(u * Math.PI) * 0.72;
+      const cx = 0.5 * (tr.x0 + tr.x1);
+      const cy = Math.min(tr.y0, tr.y1) - 42;
+      oCtx.save();
+      oCtx.strokeStyle = tr.color;
+      oCtx.globalAlpha = alpha;
+      oCtx.lineWidth = 2.2;
+      oCtx.setLineDash([6, 5]);
+      oCtx.beginPath();
+      oCtx.moveTo(tr.x0, tr.y0);
+      oCtx.quadraticCurveTo(cx, cy, tr.x1, tr.y1);
+      oCtx.stroke();
+      oCtx.restore();
+    });
+
+    if (app.laser && app.laserTrail.length > 0) {
+      app.laserTrail = app.laserTrail.filter((p) => now - p.t < 260);
+      for (let i = 1; i < app.laserTrail.length; i++) {
+        const p0 = app.laserTrail[i - 1], p1 = app.laserTrail[i];
+        const a = 1 - (now - p1.t) / 260;
+        oCtx.strokeStyle = `rgba(252, 98, 85, ${(a * 0.7).toFixed(2)})`;
+        oCtx.lineWidth = 4.2 * a;
+        oCtx.lineCap = "round";
+        oCtx.beginPath(); oCtx.moveTo(p0.x, p0.y); oCtx.lineTo(p1.x, p1.y); oCtx.stroke();
+      }
+      const head = app.laserTrail[app.laserTrail.length - 1];
+      if (head) {
+        oCtx.save();
+        oCtx.fillStyle = "#FFFFFF";
+        oCtx.shadowColor = COL.red;
+        oCtx.shadowBlur = 18;
+        oCtx.beginPath(); oCtx.arc(head.x, head.y, 5, 0, Math.PI * 2); oCtx.fill();
+        oCtx.restore();
+      }
+    }
+  }
+
+  /* ===================== MAIN 60 FPS LOOP ===================== */
+  let lastTeleTick = 0;
+  function animate(now) {
+    const dt = clamp((now - app.lastPerf) / 1000, 0.001, 0.05);
+    app.lastPerf = now;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const expW = Math.max(1, Math.round(window.innerWidth * dpr));
+    const expH = Math.max(1, Math.round(window.innerHeight * dpr));
+    if (simCanvas.width !== expW || simCanvas.height !== expH) {
+      resizeCanvases();
+    }
+
+    const ease = 1 - Math.exp(-5.2 * dt);
+    app.cam.cx += (app.targetCam.cx - app.cam.cx) * ease;
+    app.cam.cy += (app.targetCam.cy - app.cam.cy) * ease;
+    app.cam.zoom += (app.targetCam.zoom - app.cam.zoom) * ease;
+
+    stepSim(dt);
+    renderConveyorWorld(sCtx, window.innerWidth, window.innerHeight);
+    renderOverlay(now);
+
+    if ($("val-canvas")) renderValidationChart();
+    if ($("live-tele-strip") && now - lastTeleTick > 140) {
+      updateLiveTelemetryStrip();
+      lastTeleTick = now;
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  /* ===================== NAVIGATION & CONTROLS ===================== */
+  function nextBeat() {
+    const s = SLIDES[app.slideIdx];
+    if (app.beatIdx < s.beats.length - 1) {
+      app.beatIdx++;
+      renderSlideUI(true);
+    } else if (app.slideIdx < SLIDES.length - 1) {
+      app.slideIdx++;
+      app.beatIdx = 0;
+      renderSlideUI(true);
+    }
+  }
+
+  function prevBeat() {
+    if (app.beatIdx > 0) {
+      app.beatIdx--;
+      renderSlideUI(true);
+    } else if (app.slideIdx > 0) {
+      app.slideIdx--;
+      app.beatIdx = SLIDES[app.slideIdx].beats.length - 1;
+      renderSlideUI(true);
+    }
+  }
+
+  function goToSlide(idx) {
+    app.slideIdx = clamp(idx, 0, SLIDES.length - 1);
+    app.beatIdx = 0;
+    renderSlideUI(true);
+  }
+
+  function buildOverview() {
+    const g = $("overview-grid");
+    g.innerHTML = "";
+    SLIDES.forEach((s, i) => {
+      const c = document.createElement("button");
+      c.className = "ov-card" + (i === app.slideIdx ? " current" : "");
+      c.innerHTML = `
+        <div><div class="ov-num">SLIDE 0${i + 1}</div><div class="ov-name">${s.title}</div></div>
+        <div class="ov-meta">${s.beats.length} beat · ${s.badge}</div>`;
+      c.onclick = () => { toggleOverview(false); goToSlide(i); };
+      g.appendChild(c);
+    });
+  }
+
+  function toggleOverview(f) {
+    app.overviewOpen = typeof f === "boolean" ? f : !app.overviewOpen;
+    if (app.overviewOpen) buildOverview();
+    $("overview-modal").classList.toggle("open", app.overviewOpen);
+    $("btn-overview").classList.toggle("active-blue", app.overviewOpen);
+  }
+
+  function toggleNotes(f) {
+    app.notesOpen = typeof f === "boolean" ? f : !app.notesOpen;
+    $("notes-panel").classList.toggle("open", app.notesOpen);
+    $("btn-notes").classList.toggle("active-blue", app.notesOpen);
+  }
+
+  function toggleLaser(f) {
+    app.laser = typeof f === "boolean" ? f : !app.laser;
+    document.body.classList.toggle("laser-mode", app.laser);
+    $("btn-laser").classList.toggle("active", app.laser);
+    if (!app.laser) app.laserTrail = [];
+  }
+
+  function toggleBlackout(f) {
+    app.blackout = typeof f === "boolean" ? f : !app.blackout;
+    $("blackout").classList.toggle("active", app.blackout);
+  }
+
+  function wakeUI() {
+    $("status-pill").classList.remove("dim");
+    $("ctrl-pill").classList.remove("dim");
+    clearTimeout(app.idleTimer);
+    app.idleTimer = setTimeout(() => {
+      $("status-pill").classList.add("dim");
+      $("ctrl-pill").classList.add("dim");
+    }, 2600);
+  }
+
+  $("btn-prev").onclick = (e) => { e.stopPropagation(); prevBeat(); };
+  $("btn-next").onclick = (e) => { e.stopPropagation(); nextBeat(); };
+  $("btn-replay").onclick = (e) => { e.stopPropagation(); renderSlideUI(true); };
+  $("btn-overview").onclick = (e) => { e.stopPropagation(); toggleOverview(); };
+  $("btn-notes").onclick = (e) => { e.stopPropagation(); toggleNotes(); };
+  $("btn-laser").onclick = (e) => { e.stopPropagation(); toggleLaser(); };
+  $("btn-full").onclick = (e) => {
+    e.stopPropagation();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  };
+
+  simCanvas.addEventListener("click", () => {
+    if (app.blackout) { toggleBlackout(false); return; }
+    if (!app.overviewOpen) nextBeat();
+  });
+  $("blackout").addEventListener("click", () => toggleBlackout(false));
+
+  window.addEventListener("pointermove", (e) => {
+    wakeUI();
+    if (app.laser) {
+      app.laserTrail.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      if (app.laserTrail.length > 24) app.laserTrail.shift();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (app.blackout) { e.preventDefault(); toggleBlackout(false); return; }
+    if (e.key === "Escape" && app.overviewOpen) { toggleOverview(false); return; }
+    if (e.key === "o" || e.key === "O") { toggleOverview(); return; }
+    if (e.key === "s" || e.key === "S") { toggleNotes(); return; }
+    if (e.key === "l" || e.key === "L") { toggleLaser(); return; }
+    if (e.key === "b" || e.key === "B") { toggleBlackout(true); return; }
+    if (e.key === "f" || e.key === "F") { $("btn-full").click(); return; }
+    if (e.key === "r" || e.key === "R") { renderSlideUI(true); return; }
+    if (e.key >= "1" && e.key <= "7") { toggleOverview(false); goToSlide(Number(e.key) - 1); return; }
+    if (e.key === "ArrowRight" || e.code === "Space" || e.key === "PageDown") {
+      e.preventDefault();
+      if (!app.overviewOpen) nextBeat();
+    } else if (e.key === "ArrowLeft" || e.key === "Backspace" || e.key === "PageUp") {
+      e.preventDefault();
+      if (!app.overviewOpen) prevBeat();
+    }
+  });
+
+  window.onload = () => {
+    resizeCanvases();
+    applySimPreset("normal", false);
+    renderSlideUI(false);
+    wakeUI();
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>

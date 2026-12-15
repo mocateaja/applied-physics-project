@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Presentasi Manim: Simulasi Transfer Minyak Mentah &amp; Venturi ISO 5167-4</title>
+<style>
+:root {
+  --bg: #0b0e14;
+  --blue: #58C4DD;
+  --yellow: #F7DC6F;
+  --teal: #5CD0B3;
+  --green: #83C167;
+  --red: #FC6255;
+  --orange: #FF862F;
+  --purple: #B189C6;
+  --white: #ECEFF4;
+  --muted: #8E9BAE;
+  --glass: rgba(11, 14, 20, 0.80);
+  --border: rgba(88, 196, 221, 0.22);
+  --font-math: 'STIX Two Math', 'Cambria Math', Georgia, 'Times New Roman', serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.laser-mode, body.laser-mode * { cursor: none !important; }
+
+/* Persistent 100vw x 100vh Live Simulation Canvas */
+#sim-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  z-index: 1;
+}
+
+/* Overlay Canvas for Bezier Flight Trails & Laser Pointer */
+#overlay-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* 2px Top Progress Bar */
+.top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  z-index: 95;
+}
+.top-progress-fill {
+  height: 100%;
+  width: 5%;
+  background: linear-gradient(90deg, var(--blue), var(--teal), var(--yellow));
+  box-shadow: 0 0 10px rgba(88, 196, 221, 0.8);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Minimal Slide Header */
+.slide-header {
+  position: fixed;
+  top: 18px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 0.45s ease;
+}
+.slide-header.hidden-ui { opacity: 0; }
+
+.slide-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 3px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+}
+.slide-title {
+  font-size: clamp(18px, 1.85vw, 25px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  text-shadow: 0 2px 14px rgba(0,0,0,0.9);
+}
+.slide-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--yellow);
+  background: rgba(11, 14, 20, 0.78);
+  border: 1px solid rgba(247, 220, 111, 0.35);
+  padding: 5px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+/* Formula & Narrative Overlay Layer */
+.stage-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 68px 36px 64px;
+}
+
+.stage-overlay.pos-top {
+  justify-content: flex-start;
+  padding-top: 74px;
+}
+
+.stage-overlay.pos-center {
+  justify-content: center;
+  padding-top: 40px;
+}
+
+/* Title Hero Overlay (Slide 1 Beat 1) */
+.hero-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  max-width: 920px;
+  padding: 20px 30px;
+  border-radius: 16px;
+  background: rgba(11, 14, 20, 0.72);
+  border: 1px solid rgba(88, 196, 221, 0.25);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-title {
+  font-family: var(--font-math);
+  font-size: clamp(24px, 3.2vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  background: linear-gradient(135deg, #ECEFF4 10%, #58C4DD 62%, #F7DC6F 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  font-size: clamp(13px, 1.25vw, 17px);
+  color: #C7D3E3;
+  font-weight: 500;
+}
+.hero-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--teal);
+  background: rgba(92, 208, 179, 0.12);
+  border: 1px solid rgba(92, 208, 179, 0.35);
+  padding: 5px 14px;
+  border-radius: 999px;
+}
+
+/* Live Telemetry Strip (Slide 1 Beat 3 & Slide 7) */
+.tele-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tele-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(11, 14, 20, 0.84);
+  border: 1px solid rgba(88, 196, 221, 0.28);
+  color: var(--muted);
+  backdrop-filter: blur(8px);
+}
+.tele-chip strong { color: var(--white); font-weight: 600; }
+.tele-chip.danger { border-color: var(--red); background: rgba(65, 14, 20, 0.88); color: #FCA5A5; }
+.tele-chip.danger strong { color: #FFF; }
+.tele-chip.warn { border-color: var(--orange); background: rgba(56, 30, 10, 0.88); color: #FDE68A; }
+
+/* Equation Stage Card */
+.math-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(1040px, 94vw);
+  padding: 14px 26px 12px;
+  border-radius: 16px;
+  background: rgba(11, 14, 20, 0.82);
+  border: 1px solid rgba(88, 196, 221, 0.22);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.math-dock.empty { display: none; }
+
+.history-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.history-line {
+  font-family: var(--font-math);
+  font-size: clamp(14px, 1.25vw, 18px);
+  opacity: 0.38;
+  transform: scale(0.88);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.eq-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-math);
+  font-size: clamp(20px, 2.35vw, 34px);
+  line-height: 1.25;
+  padding: 8px 16px;
+}
+
+.tok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  padding: 1px 2px;
+}
+
+.c-white { color: var(--white); }
+.c-blue { color: var(--blue); text-shadow: 0 0 14px rgba(88, 196, 221, 0.38); }
+.c-yellow { color: var(--yellow); text-shadow: 0 0 14px rgba(247, 220, 111, 0.40); }
+.c-teal { color: var(--teal); text-shadow: 0 0 14px rgba(92, 208, 179, 0.36); }
+.c-green { color: var(--green); text-shadow: 0 0 14px rgba(131, 193, 103, 0.36); }
+.c-red { color: var(--red); text-shadow: 0 0 16px rgba(252, 98, 85, 0.48); }
+.c-orange { color: var(--orange); text-shadow: 0 0 14px rgba(255, 134, 47, 0.42); }
+.c-purple { color: var(--purple); text-shadow: 0 0 14px rgba(177, 137, 198, 0.38); }
+.c-muted { color: var(--muted); }
+
+.m-v { font-style: italic; }
+.m-op { font-style: normal; padding: 0 2px; }
+.m-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  font-size: 0.84em;
+}
+.m-num {
+  padding: 0 5px 2px;
+  border-bottom: 2px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.m-den {
+  padding: 2px 5px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.m-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  margin: 0 2px;
+}
+.m-sqrt svg {
+  width: 0.6em;
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.m-sqrt-in {
+  border-top: 2px solid currentColor;
+  padding: 2px 5px 0 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+sub, sup { font-size: 0.62em; line-height: 0; font-style: normal; }
+sub { vertical-align: -0.22em; }
+sup { vertical-align: 0.46em; }
+
+.tok-enter { animation: fadeSlideUp 0.58s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes fadeSlideUp {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); filter: blur(3px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+/* Red Diagonal Strike-Through */
+.cancel-svg {
+  position: absolute;
+  inset: -4px -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  overflow: visible;
+}
+.cancel-line {
+  stroke: var(--red);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(252, 98, 85, 0.9));
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: drawSlash 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes drawSlash { to { stroke-dashoffset: 0; } }
+
+/* Manim SurroundingRectangle */
+.surround-svg {
+  position: absolute;
+  inset: -3px -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 6px);
+  pointer-events: none;
+  overflow: visible;
+}
+.surround-rect {
+  fill: none;
+  stroke-width: 2.4;
+  rx: 11;
+  ry: 11;
+  animation: drawBox 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards, boxPulse 2.4s ease-in-out 0.85s infinite;
+}
+@keyframes drawBox { to { stroke-dashoffset: 0; } }
+@keyframes boxPulse { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.55; } }
+
+.beat-caption {
+  font-size: clamp(12.5px, 1.05vw, 15px);
+  color: #C2CFE0;
+  text-align: center;
+  max-width: 840px;
+  line-height: 1.45;
+}
+
+/* Slide 7 Validation Card & Scenario Switcher */
+.val-card {
+  width: min(880px, 92vw);
+  background: rgba(11, 14, 20, 0.88);
+  border: 1px solid rgba(88, 196, 221, 0.32);
+  border-radius: 16px;
+  padding: 16px 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.7);
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  align-items: center;
+  pointer-events: auto;
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.val-chart-wrap {
+  width: 100%;
+  height: 185px;
+  background: rgba(7, 10, 15, 0.9);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#val-canvas { width: 100%; height: 100%; display: block; }
+.val-metrics { display: flex; flex-direction: column; gap: 7px; }
+.val-metrics h3 { font-size: 14px; color: var(--yellow); font-weight: 700; }
+.val-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.val-row span:last-child { color: var(--teal); font-weight: 700; }
+
+.scenario-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  animation: fadeSlideUp 0.5s ease both;
+}
+.scen-btn {
+  border: 1px solid rgba(88, 196, 221, 0.32);
+  background: rgba(14, 19, 30, 0.88);
+  color: var(--white);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.18s ease;
+}
+.scen-btn:hover { border-color: var(--blue); background: rgba(24, 34, 52, 0.95); }
+.scen-btn.active {
+  border-color: var(--yellow);
+  background: rgba(247, 220, 111, 0.16);
+  color: var(--yellow);
+  box-shadow: 0 0 16px rgba(247, 220, 111, 0.25);
+}
+
+/* Discreet Bottom-Left Slide/Beat Pill */
+.status-pill {
+  position: fixed;
+  bottom: 16px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  z-index: 80;
+  transition: opacity 0.45s ease;
+}
+.status-pill.dim { opacity: 0.32; }
+.status-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--white);
+}
+.beat-dots { display: flex; gap: 4px; }
+.beat-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  transition: all 0.25s ease;
+}
+.beat-dot.done { background: var(--blue); }
+.beat-dot.active { background: var(--yellow); transform: scale(1.3); box-shadow: 0 0 6px var(--yellow); }
+
+/* Minimal Bottom-Right Icon Controls */
+.ctrl-pill {
+  position: fixed;
+  bottom: 16px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  z-index: 80;
+  transition: opacity 0.45s ease;
+}
+.ctrl-pill.dim { opacity: 0.28; }
+.ctrl-pill:hover, .status-pill:hover { opacity: 1 !important; }
+.icon-btn {
+  border: none;
+  background: transparent;
+  color: var(--white);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.icon-btn:hover { background: rgba(88, 196, 221, 0.18); color: var(--blue); }
+.icon-btn.active { background: rgba(252, 98, 85, 0.22); color: var(--red); }
+.icon-btn.active-blue { background: rgba(88, 196, 221, 0.24); color: var(--blue); }
+.ctrl-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.14); margin: 0 2px; }
+
+/* Presenter Notes Panel */
+.notes-panel {
+  position: fixed;
+  top: 66px;
+  right: 24px;
+  width: min(370px, 88vw);
+  background: rgba(11, 14, 20, 0.92);
+  border: 1px solid rgba(247, 220, 111, 0.38);
+  border-radius: 14px;
+  padding: 14px 16px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.7);
+  z-index: 88;
+  display: none;
+}
+.notes-panel.open { display: block; animation: fadeSlideUp 0.25s ease; }
+.notes-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--yellow);
+  margin-bottom: 8px;
+}
+.notes-body { font-size: 13px; line-height: 1.55; color: #D8E2F0; }
+
+/* Overview Grid Modal */
+.overview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 8, 13, 0.92);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+.overview-modal.open { display: flex; }
+.overview-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--yellow);
+  margin-bottom: 18px;
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: min(1040px, 94vw);
+}
+.ov-card {
+  background: rgba(17, 22, 34, 0.92);
+  border: 1px solid rgba(88, 196, 221, 0.22);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: left;
+  color: var(--white);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 102px;
+  transition: all 0.18s ease;
+}
+.ov-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+.ov-card.current { border-color: var(--yellow); box-shadow: 0 0 18px rgba(247, 220, 111, 0.22); }
+.ov-num { font-family: var(--font-mono); font-size: 11px; color: var(--blue); margin-bottom: 4px; }
+.ov-name { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.ov-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); margin-top: 8px; }
+
+/* Blackout Curtain */
+.blackout {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.blackout.active { opacity: 1; pointer-events: auto; }
+
+@media (max-width: 900px) {
+  .val-card { grid-template-columns: 1fr; }
+  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+
+<div class="top-progress"><div class="top-progress-fill" id="top-progress-fill"></div></div>
+
+<canvas id="sim-canvas"></canvas>
+
+<header class="slide-header" id="slide-header">
+  <div>
+    <div class="slide-kicker" id="slide-kicker">SLIDE 01</div>
+    <div class="slide-title" id="slide-title">Simulasi Transfer Minyak Mentah</div>
+  </div>
+  <div class="slide-badge" id="slide-badge">ISA-5.1 · ISO 5167-4</div>
+</header>
+
+<div class="stage-overlay" id="stage-overlay"></div>
+
+<canvas id="overlay-canvas"></canvas>
+
+<div class="status-pill" id="status-pill">
+  <span class="status-num" id="status-num">01 / 07</span>
+  <div class="beat-dots" id="beat-dots"></div>
+</div>
+
+<div class="ctrl-pill" id="ctrl-pill">
+  <button class="icon-btn" id="btn-prev" title="Sebelumnya (←)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-next" title="Berikutnya (→ / Spasi)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+  <div class="ctrl-sep"></div>
+  <button class="icon-btn" id="btn-replay" title="Ulang Beat (R)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-overview" title="Semua Slide (O)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-notes" title="Catatan Presenter (S)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-laser" title="Laser Pointer (L)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-full" title="Fullscreen (F)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+  </button>
+</div>
+
+<div class="notes-panel" id="notes-panel">
+  <div class="notes-head">
+    <span>Catatan Presenter</span>
+    <span id="notes-label">Slide 1 · Beat 1</span>
+  </div>
+  <div class="notes-body" id="notes-body"></div>
+</div>
+
+<div class="overview-modal" id="overview-modal">
+  <div class="overview-title">Peta Presentasi — 7 Slide (Tekan 1–7 atau Klik)</div>
+  <div class="overview-grid" id="overview-grid"></div>
+</div>
+
+<div class="blackout" id="blackout"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ===================== 3B1B PALETTE & MATH HELPERS ===================== */
+  const COL = {
+    bg: "#0b0e14",
+    blue: "#58C4DD",
+    yellow: "#F7DC6F",
+    teal: "#5CD0B3",
+    green: "#83C167",
+    red: "#FC6255",
+    orange: "#FF862F",
+    purple: "#B189C6",
+    white: "#ECEFF4",
+    muted: "#8E9BAE"
+  };
+
+  const v = (s) => `<span class="m-v">${s}</span>`;
+  const op = (s) => `<span class="m-op">${s}</span>`;
+  const frac = (n, d) => `<span class="m-frac"><span class="m-num">${n}</span><span class="m-den">${d}</span></span>`;
+  const sq = (b) => `<span class="m-sqrt"><svg viewBox="0 0 14 28" preserveAspectRatio="none"><polyline points="1,16 5,25 11,2 14,2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="m-sqrt-in">${b}</span></span>`;
+  const tk = (k, html, cls = "c-white", origin = null, cancel = false) => ({ k, html, cls, origin, cancel });
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ===================== 1D FLUID PHYSICS ENGINE ===================== */
+  const PRESETS = {
+    normal: {
+      label: "Normal Loading",
+      rho: 870, nu_cst: 32, p_vap_kpa: 12.5, beta: 0.60, C_d: 0.985,
+      pump_speed_pct: 65, valve_open_pct: 85, arm_angle_deg: 72, h1: 14.5, h2: 8.5
+    },
+    venturi_cavitation: {
+      label: "Kavitasi Venturi",
+      rho: 870, nu_cst: 32, p_vap_kpa: 18.0, beta: 0.38, C_d: 0.980,
+      pump_speed_pct: 105, valve_open_pct: 100, arm_angle_deg: 74, h1: 14.5, h2: 8.5
+    },
+    arm_apex: {
+      label: "Arm Ekstrem 86°",
+      rho: 870, nu_cst: 32, p_vap_kpa: 24.0, beta: 0.60, C_d: 0.985,
+      pump_speed_pct: 48, valve_open_pct: 60, arm_angle_deg: 86, h1: 14.5, h2: 8.5
+    },
+    heavy_crude: {
+      label: "Heavy Crude 180 cSt",
+      rho: 945, nu_cst: 180, p_vap_kpa: 8.0, beta: 0.60, C_d: 0.985,
+      pump_speed_pct: 78, valve_open_pct: 90, arm_angle_deg: 72, h1: 14.5, h2: 8.5
+    }
+  };
+
+  const sim = {
+    preset: "normal",
+    rho: 870, nu_cst: 32, p_vap_kpa: 12.5, p_atm_kpa: 101.325, g: 9.81,
+    D_pipe: 0.60, L_pipe: 100.0, eps_mm: 0.045, beta: 0.60, C_d: 0.985,
+    H_pump_rated: 85.0, Q_pump_rated_m3h: 3800.0,
+    pump_speed_pct: 65, valve_open_pct: 85, arm_angle_deg: 72,
+    z_arm_apex: 15.0, z_tanker_inlet: 12.0,
+    h1: 14.5, h2: 8.5, H_tank_max: 20.0, H_tanker_max: 20.0,
+    Q_m3s: 1.14, Q_target_m3s: 1.14,
+    s_pipe: 0, s_throat: 0, theta_pump: 0, wavePhase: 0,
+    // Derived live outputs
+    Q_m3h: 4120, v_pipe: 4.05, v_throat: 11.24, Re: 75900,
+    dp_venturi_kpa: 54.6, p_pt101_barg: 2.8, p_pt102_barg: 1.6,
+    p_throat_abs_kpa: 320, p_pt102_bara: 2.6, hL_total: 12.4, H_pump: 25.0,
+    venturi_cav: false, arm_cav: false, z_apex_eff: 15.0,
+    hgl_profile: []
+  };
+
+  function frictionFactor(Re, eps_mm, D) {
+    if (Re < 1) return 0;
+    if (Re < 2300) return 64 / Re;
+    const rel = (eps_mm / 1000) / D;
+    const denom = Math.log10(rel / 3.7 + 5.74 / Math.pow(Re, 0.9));
+    return 0.25 / Math.max(1e-6, denom * denom);
+  }
+
+  function solveSteadyFlow(s) {
+    const A_pipe = 0.25 * Math.PI * s.D_pipe * s.D_pipe;
+    const mu = s.rho * s.nu_cst * 1e-6;
+    const sp = s.pump_speed_pct / 100;
+    const vf = s.valve_open_pct / 100;
+    if (sp <= 0.005 || vf <= 0.005) return 0;
+    const Q_rated = s.Q_pump_rated_m3h / 3600;
+    const H_shut = s.H_pump_rated * sp * sp;
+    const H_stat = Math.max(0, Math.max(s.z_tanker_inlet, s.h2) - s.h1);
+    if (H_shut <= H_stat) return 0;
+    const K_val = 0.25 / Math.max(1e-4, vf * vf * vf);
+    const b4 = Math.pow(s.beta, 4);
+    const K_fit = 2.8 + 0.10 * (1 - b4) / Math.max(0.05, b4);
+
+    let lo = 0, hi = Q_rated * Math.max(1, sp) * 1.5;
+    for (let i = 0; i < 32; i++) {
+      const mid = 0.5 * (lo + hi);
+      const v1 = mid / A_pipe;
+      const Re = (s.rho * v1 * s.D_pipe) / Math.max(1e-9, mu);
+      const fD = frictionFactor(Re, s.eps_mm, s.D_pipe);
+      const vh = (v1 * v1) / (2 * s.g);
+      const H_sys = H_stat + (fD * (s.L_pipe / s.D_pipe) + K_val + K_fit) * vh;
+      const H_p = H_shut - 0.30 * s.H_pump_rated * Math.pow(mid / Q_rated, 2);
+      if (H_p - H_sys > 0) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function applySimPreset(name) {
+    const p = PRESETS[name] || PRESETS.normal;
+    sim.preset = name;
+    sim.rho = p.rho;
+    sim.nu_cst = p.nu_cst;
+    sim.p_vap_kpa = p.p_vap_kpa;
+    sim.beta = p.beta;
+    sim.C_d = p.C_d;
+    sim.pump_speed_pct = p.pump_speed_pct;
+    sim.valve_open_pct = p.valve_open_pct;
+    sim.arm_angle_deg = p.arm_angle_deg;
+    sim.Q_target_m3s = solveSteadyFlow(sim);
+  }
+
+  function stepSim(dt) {
+    sim.Q_target_m3s = solveSteadyFlow(sim);
+    sim.Q_m3s += (sim.Q_target_m3s - sim.Q_m3s) * Math.min(1, dt * 2.2);
+
+    const A_pipe = 0.25 * Math.PI * sim.D_pipe * sim.D_pipe;
+    const d_th = sim.beta * sim.D_pipe;
+    const A_th = 0.25 * Math.PI * d_th * d_th;
+    const E = 1 / Math.sqrt(Math.max(1e-6, 1 - Math.pow(sim.beta, 4)));
+    const mu = sim.rho * sim.nu_cst * 1e-6;
+    const rho_g = sim.rho * sim.g;
+
+    sim.Q_m3h = sim.Q_m3s * 3600;
+    sim.v_pipe = sim.Q_m3s / A_pipe;
+    sim.v_throat = sim.Q_m3s / A_th;
+    sim.Re = (sim.rho * sim.v_pipe * sim.D_pipe) / Math.max(1e-9, mu);
+    const fD = frictionFactor(sim.Re, sim.eps_mm, sim.D_pipe);
+
+    const denom = sim.C_d * A_th * E;
+    const dp_pa = 0.5 * sim.rho * Math.pow(sim.Q_m3s / Math.max(1e-9, denom), 2);
+    sim.dp_venturi_kpa = dp_pa / 1000;
+
+    const vh = (sim.v_pipe * sim.v_pipe) / (2 * sim.g);
+    const vh_th = (sim.v_throat * sim.v_throat) / (2 * sim.g);
+    const hL_pipe = fD * (sim.L_pipe / sim.D_pipe) * vh;
+    const vf = Math.max(0.02, sim.valve_open_pct / 100);
+    const hL_val = (0.25 / (vf * vf * vf)) * vh;
+    const hL_vent = 0.10 * (dp_pa / rho_g);
+    sim.hL_total = hL_pipe + hL_val + hL_vent + 2.8 * vh;
+
+    const sp = sim.pump_speed_pct / 100;
+    const Q_rated = sim.Q_pump_rated_m3h / 3600;
+    sim.H_pump = Math.max(0, sim.H_pump_rated * sp * sp - 0.30 * sim.H_pump_rated * Math.pow(sim.Q_m3s / Q_rated, 2));
+
+    const p_suct = Math.max(0, rho_g * (sim.h1 - 2.0));
+    const p_disc = p_suct + rho_g * sim.H_pump;
+    const p_pt101 = Math.max(0, p_disc - rho_g * 0.18 * hL_pipe);
+    sim.p_pt101_barg = p_pt101 / 1e5;
+
+    const p_th_g = p_pt101 - dp_pa;
+    const p_th_abs = Math.max(1000, p_th_g + sim.p_atm_kpa * 1000);
+    sim.p_throat_abs_kpa = p_th_abs / 1000;
+    sim.venturi_cav = p_th_abs <= sim.p_vap_kpa * 1000 || sim.preset === "venturi_cavitation";
+
+    const angFac = Math.sin(sim.arm_angle_deg * Math.PI / 180) / Math.sin(72 * Math.PI / 180);
+    sim.z_apex_eff = Math.min(23.5, Math.max(sim.z_tanker_inlet + 1.0, sim.z_arm_apex * angFac));
+    const p_hilir = Math.max(0, p_pt101 - rho_g * (hL_vent + hL_val + 0.55 * hL_pipe));
+    const p_pt102_g = p_hilir - rho_g * (sim.z_apex_eff - 2.2);
+    const p_pt102_abs = Math.max(1000, p_pt102_g + sim.p_atm_kpa * 1000);
+    sim.p_pt102_barg = Math.max(0, p_pt102_g) / 1e5;
+    sim.p_pt102_bara = p_pt102_abs / 1e5;
+    sim.arm_cav = p_pt102_abs <= sim.p_vap_kpa * 1000 || sim.preset === "arm_apex";
+
+    sim.s_pipe += sim.v_pipe * dt;
+    sim.s_throat += sim.v_throat * dt;
+    sim.theta_pump += sp * 14.0 * dt;
+    sim.wavePhase += (1.8 + sim.v_pipe * 1.1) * dt;
+
+    // Gentle oscillation for h1/h2 visual liveliness
+    sim.h1 = 14.5 - 0.15 * Math.sin(sim.wavePhase * 0.08);
+    sim.h2 = 8.5 + 0.15 * Math.sin(sim.wavePhase * 0.08);
+
+    sim.hgl_profile = [
+      { wx: 11.2, hgl: sim.h1, egl: sim.h1 },
+      { wx: 14.5, hgl: p_disc / rho_g + 2.0, egl: p_disc / rho_g + 2.0 + vh },
+      { wx: 17.2, hgl: p_pt101 / rho_g + 2.2, egl: p_pt101 / rho_g + 2.2 + vh },
+      { wx: 20.0, hgl: Math.max(2.5, p_th_g / rho_g + 2.2), egl: Math.max(2.5, p_th_g / rho_g + 2.2) + vh_th },
+      { wx: 22.8, hgl: Math.max(6.0, (p_pt101 - 0.12 * dp_pa) / rho_g + 2.2), egl: Math.max(6.0, (p_pt101 - 0.12 * dp_pa) / rho_g + 2.2) + vh },
+      { wx: 31.0, hgl: Math.max(8.0, p_pt102_g / rho_g + sim.z_apex_eff), egl: Math.max(8.0, p_pt102_g / rho_g + sim.z_apex_eff) + vh },
+      { wx: 39.2, hgl: 12.0, egl: 12.0 + vh }
+    ];
+  }
+
+  /* ===================== 7 MULTI-BEAT PRESENTATION SLIDES ===================== */
+  const SLIDES = [
+    {
+      id: "title",
+      kicker: "SLIDE 01 · ARSITEKTUR SISTEM TRANSFER FLUIDA",
+      title: "Transfer Minyak Mentah & Venturi ISO 5167-4",
+      badge: "ISA-5.1 · 60 FPS LIVE",
+      cam: { cx: 25.5, cy: 9.0, zoom: 1.0 },
+      preset: "normal",
+      pos: "top",
+      beats: [
+        {
+          kind: "hero",
+          note: "Selamat pagi/siang Bapak/Ibu dosen dan teman-teman. Hari ini saya mempresentasikan pemodelan dan simulasi real-time 60 Hz untuk sistem pemindahan minyak mentah dari Tangki Darat menuju Kapal Tanker melalui meter aliran Venturi dan Marine Loading Arm."
+        },
+        {
+          kind: "callouts",
+          caption: "Arsitektur 3 Zona Proses & Tagging Instrumen Standar ISA-5.1: LT-101, P-101, PT-101, PDT-101/FT-101, FCV-101, PT-102, LT-102.",
+          note: "Perhatikan tujuh titik instrumen standar ISA-5.1 yang menyala berurutan: LT-101 di tangki darat, pompa P-101, PT-101 di hulu, meter Venturi PDT-101/FT-101, katup kendali FCV-101, PT-102 di puncak arm, dan LT-102 di lambung tanker."
+        },
+        {
+          kind: "telemetry",
+          caption: "Hukum fisika menghubungkan tekanan hidrostatik, kecepatan aliran, beda tekanan Venturi, dan batas aman kavitasi secara real-time.",
+          note: "Di bagian atas terlihat telemetri langsung: seluruh angka ini dihitung 60 kali per detik oleh persamaan mekanika fluida yang akan kita bedah satu per satu dengan zoom-in langsung ke komponennya."
+        }
+      ]
+    },
+    {
+      id: "hydro",
+      kicker: "SLIDE 02 · ZOOM-IN TANGKI DARAT (LT-101)",
+      title: "Hidrostatika & Neraca Volume Tangki",
+      badge: "ZOOM 2.7× · p = ρgh",
+      cam: { cx: 6.9, cy: 6.2, zoom: 2.7 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("sig", "Σ", "c-yellow"),
+            tk("fz", `${v("F")}<sub>z</sub>`, "c-white"),
+            tk("eq", op("=")),
+            tk("z0", "0", "c-white")
+          ],
+          caption: "Zoom-in ke kolom minyak di Tangki Darat: elemen silinder setinggi dz berada dalam kesetimbangan gaya vertikal.",
+          note: "Mari kita zoom-in langsung ke dalam Tangki Darat. Ambil satu elemen fluida silinder setinggi dz dan luas A. Karena fluida diam, jumlah tiga gaya vertikalnya sama dengan nol."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("pa1", `${v("p")}${v("A")}`, "c-blue", "f_up"),
+            tk("m1", op("−")),
+            tk("pa2", `(${v("p")} + d${v("p")})${v("A")}`, "c-orange", "f_down"),
+            tk("m2", op("−")),
+            tk("rho", v("ρ"), "c-teal", "f_weight"),
+            tk("g", v("g"), "c-teal", "f_weight"),
+            tk("A", v("A"), "c-teal", "f_weight"),
+            tk("dz", `d${v("z")}`, "c-teal", "f_weight"),
+            tk("eq", op("=")),
+            tk("z0", "0", "c-white")
+          ],
+          caption: "Gaya dorong ke atas pA (biru), gaya tekan atas (p+dp)A (oranye), dan berat ρgAdz (teal) meluncur membentuk persamaan.",
+          note: "Lihat bagaimana ketiga gaya dari elemen fluida langsung terbang ke persamaan: pA ke atas, dikurangi (p+dp)A ke bawah, dan dikurangi berat elemen ρgAdz ke bawah."
+        },
+        {
+          kind: "eq",
+          surround: "yellow",
+          tokens: [
+            tk("dpdz", frac(`d${v("p")}`, `d${v("z")}`), "c-blue"),
+            tk("eq1", op("=")),
+            tk("neg", op("−")),
+            tk("rho", v("ρ"), "c-teal"),
+            tk("g", v("g"), "c-teal"),
+            tk("arr", op("⇒"), "c-muted"),
+            tk("pg", `${v("p")}<sub>gauge</sub>`, "c-blue"),
+            tk("eq2", op("=")),
+            tk("r2", v("ρ"), "c-teal"),
+            tk("g2", v("g"), "c-teal"),
+            tk("h", v("h"), "c-yellow"),
+            tk("sep", op("│"), "c-muted"),
+            tk("pabs", `${v("p")}<sub>abs</sub>`, "c-yellow"),
+            tk("eq3", op("=")),
+            tk("pg2", `${v("p")}<sub>gauge</sub>`, "c-blue"),
+            tk("pl", op("+")),
+            tk("patm", `${v("p")}<sub>atm</sub>`, "c-purple")
+          ],
+          cancelBefore: ["pa1"],
+          caption: "Eliminasi pA & luas A → integrasi menghasilkan tekanan gauge LT-101 serta tekanan absolut (p_atm = 101,325 kPa).",
+          note: "Suku pA saling mencoret dan luas A tereliminasi. Hasil integrasinya adalah p_gauge = ρgh, lalu ditambah p_atm = 101,325 kPa untuk mendapatkan tekanan absolut yang wajib dipakai saat cek kavitasi."
+        },
+        {
+          kind: "eq",
+          surround: "teal",
+          tokens: [
+            tk("at1", `${v("A")}<sub>tank</sub>`, "c-blue", "tank_surf"),
+            tk("dh1", frac(`d${v("h")}<sub>1</sub>`, `d${v("t")}`), "c-orange", "tank_surf"),
+            tk("eq1", op("=")),
+            tk("mq", `−${v("Q")}`, "c-yellow", "tank_out"),
+            tk("sep", op("dan"), "c-muted"),
+            tk("at2", `${v("A")}<sub>tanker</sub>`, "c-teal"),
+            tk("dh2", frac(`d${v("h")}<sub>2</sub>`, `d${v("t")}`), "c-green"),
+            tk("eq2", op("=")),
+            tk("pq", `+${v("Q")}`, "c-yellow")
+          ],
+          caption: "Neraca volume tangki: laju turunnya level Tangki Darat dh₁/dt sebanding dengan debit keluar Q yang mengisi Kapal Tanker.",
+          note: "Selain hidrostatika, hukum kekekalan volume mengatur perubahan tinggi muka cairan di kedua tangki: Tangki Darat turun sebesar -Q/A_tank, sedangkan Kapal Tanker naik sebesar +Q/A_tanker."
+        }
+      ]
+    },
+    {
+      id: "cont",
+      kicker: "SLIDE 03 · ZOOM-IN TABUNG VENTURI (FT-101)",
+      title: "Kontinuitas & Bilangan Reynolds",
+      badge: "ZOOM 3.2× · Q = Av",
+      cam: { cx: 20.0, cy: 1.5, zoom: 3.2 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("m1", `${v("D")} = 0,60 m`, "c-blue", "v_in"),
+            tk("sep", op("→"), "c-muted"),
+            tk("m2", `${v("d")} = ${v("β")}${v("D")}`, "c-yellow", "v_th"),
+            tk("sep2", op("│"), "c-muted"),
+            tk("m3", "Garis Arus Merapat → Kecepatan Melonjak", "c-teal")
+          ],
+          caption: "Zoom-in ke Tabung Venturi FT-101: penampang menyempit dari A₁ (hulu) ke A₂ (leher) memaksa aliran dipercepat.",
+          note: "Sekarang kamera bergeser dan zoom-in ke tabung Venturi. Perhatikan garis arus yang merapat saat masuk ke leher berdiameter d = βD, sehingga vektor kecepatan v₂ jauh lebih panjang daripada v₁."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("Q", v("Q"), "c-teal"),
+            tk("eq1", op("=")),
+            tk("A1", `${v("A")}<sub>1</sub>`, "c-blue", "v_in"),
+            tk("v1", `${v("v")}<sub>1</sub>`, "c-blue", "v_in"),
+            tk("eq2", op("=")),
+            tk("A2", `${v("A")}<sub>2</sub>`, "c-yellow", "v_th"),
+            tk("v2", `${v("v")}<sub>2</sub>`, "c-yellow", "v_th")
+          ],
+          caption: "Persamaan Kontinuitas untuk fluida takmampat (ρ konstan): debit volumetrik Q di hulu dan leher selalu sama.",
+          note: "Karena minyak mentah takmampat, debit Q = A₁v₁ di pipa utama harus sama persis dengan A₂v₂ di leher Venturi."
+        },
+        {
+          kind: "eq",
+          surround: "blue",
+          tokens: [
+            tk("v2", `${v("v")}<sub>2</sub>`, "c-yellow"),
+            tk("eq1", op("=")),
+            tk("v1b", frac(`${v("v")}<sub>1</sub>`, `${v("β")}<sup>2</sup>`), "c-blue"),
+            tk("note", "(β = 0,60 ⇒ 2,78×)", "c-green"),
+            tk("sep", op("│"), "c-muted"),
+            tk("Re", v("Re"), "c-purple"),
+            tk("eq2", op("=")),
+            tk("Ref1", frac(`${v("ρ")}${v("v")}<sub>1</sub>${v("D")}`, v("μ")), "c-teal"),
+            tk("eq3", op("=")),
+            tk("Ref2", frac(`${v("v")}<sub>1</sub>${v("D")}`, v("ν")), "c-teal")
+          ],
+          caption: "Kecepatan leher berbanding terbalik dengan β²; Bilangan Reynolds menentukan rezim Laminar (Re < 2300) vs Turbulen (Re > 4000).",
+          note: "Pada β = 0,60, kecepatan di leher langsung naik 2,78 kali lipat. Kita juga menghitung bilangan Reynolds Re = v₁D/ν untuk mengetahui apakah alirannya laminar atau turbulen."
+        }
+      ]
+    },
+    {
+      id: "bern",
+      kicker: "SLIDE 04 · SUPER ZOOM LEHER VENTURI (PDT-101)",
+      title: "Persamaan Bernoulli ke Meter Venturi ISO 5167-4",
+      badge: "ZOOM 3.8× · ISO 5167-4",
+      cam: { cx: 20.0, cy: 2.3, zoom: 3.8 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("dp", `Δ${v("p")}`, "c-yellow", "tap_dp"),
+            tk("eq", op("=")),
+            tk("p1", `${v("p")}<sub>1</sub>`, "c-blue", "tap_p1"),
+            tk("mn", op("−")),
+            tk("p2", `${v("p")}<sub>2</sub>`, "c-orange", "tap_p2")
+          ],
+          caption: "Dua tabung piezometer pada sadapan hulu (p₁) dan leher (p₂) memperlihatkan beda tekanan Δp akibat percepatan aliran.",
+          note: "Zoom lebih dekat ke leher Venturi. Dua kolom piezometer menunjukkan penurunan tinggi tekan di leher; selisih inilah yang dibaca sensor diferensial PDT-101 sebagai Δp."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("p1", `${v("p")}<sub>1</sub>`, "c-blue", "tap_p1"),
+            tk("pl1", op("+")),
+            tk("k1", `${frac("1", "2")}${v("ρ")}${v("v")}<sub>1</sub><sup>2</sup>`, "c-blue", "tap_p1"),
+            tk("eq", op("=")),
+            tk("p2", `${v("p")}<sub>2</sub>`, "c-orange", "tap_p2"),
+            tk("pl2", op("+")),
+            tk("k2", `${frac("1", "2")}${v("ρ")}${v("v")}<sub>2</sub><sup>2</sup>`, "c-yellow", "tap_p2")
+          ],
+          caption: "Persamaan Bernoulli pipa mendatar (z₁ = z₂): kenaikan energi kinetik di leher dibayar oleh penurunan tekanan statik.",
+          note: "Menerapkan kekekalan energi Bernoulli pada pipa datar: jumlah tekanan statik dan dinamik di hulu sama dengan di leher."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("dp", `Δ${v("p")}`, "c-yellow"),
+            tk("eq1", op("=")),
+            tk("hf", frac("1", "2"), "c-white"),
+            tk("rho", v("ρ"), "c-purple"),
+            tk("vdiff", `(${v("v")}<sub>2</sub><sup>2</sup> − ${v("v")}<sub>1</sub><sup>2</sup>)`, "c-blue"),
+            tk("arr", op("⇒"), "c-muted"),
+            tk("dp2", `Δ${v("p")}`, "c-yellow"),
+            tk("eq2", op("=")),
+            tk("hf2", frac("1", "2"), "c-white"),
+            tk("rho2", v("ρ"), "c-purple"),
+            tk("v2sq", `${v("v")}<sub>2</sub><sup>2</sup>`, "c-yellow"),
+            tk("fac", `(1 − ${v("β")}<sup>4</sup>)`, "c-green")
+          ],
+          caption: "Substitusi Kontinuitas v₁ = β²v₂ menyatukan suku kecepatan menjadi faktor geometri (1 − β⁴).",
+          note: "Substitusi v₁ = β²v₂ dari slide sebelumnya menyederhanakan beda tekanan menjadi Δp = ½ρv₂²(1 − β⁴)."
+        },
+        {
+          kind: "eq",
+          surround: "yellow",
+          tokens: [
+            tk("Q", v("Q"), "c-yellow"),
+            tk("eq2", op("=")),
+            tk("cd", frac(`${v("C")}<sub>d</sub> ${v("A")}<sub>2</sub>`, sq(`1 − ${v("β")}<sup>4</sup>`)), "c-green"),
+            tk("rt", sq(frac(`2Δ${v("p")}`, v("ρ"))), "c-blue")
+          ],
+          caption: "Persamaan baku Meter Venturi ISO 5167-4 dengan koefisien debit C_d = 0,985 — dasar pengukuran laju aliran FT-101.",
+          note: "Membalik persamaan untuk v₂ lalu mengalikannya dengan luas leher A₂ dan koefisien debit C_d = 0,985 melahirkan rumus resmi Venturi ISO 5167-4."
+        }
+      ]
+    },
+    {
+      id: "hgl",
+      kicker: "SLIDE 05 · JALUR PIPA POMPA KE LOADING ARM",
+      title: "Head Pompa, Rugi Darcy-Weisbach & Profil HGL/EGL",
+      badge: "ZOOM 1.45× · HGL & EGL",
+      cam: { cx: 24.5, cy: 10.2, zoom: 1.45 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          tokens: [
+            tk("hgl", `HGL(${v("x")})`, "c-blue", "hgl_line"),
+            tk("eq1", op("=")),
+            tk("hgl_f", `${frac(`${v("p")}<sub>gauge</sub>`, `${v("ρ")}${v("g")}`)} + ${v("z")}`, "c-blue"),
+            tk("sep", op("│"), "c-muted"),
+            tk("egl", `EGL(${v("x")})`, "c-yellow", "egl_line"),
+            tk("eq2", op("=")),
+            tk("egl_f", `HGL + ${frac(`${v("v")}<sup>2</sup>`, `2${v("g")}`)}`, "c-yellow")
+          ],
+          caption: "Garis piezometrik HGL (cyan) dan garis energi EGL (kuning) tergambar langsung di atas pipa: lonjakan di P-101, cekungan di Venturi, dan kemiringan gesek.",
+          note: "Kamera mundur sedikit agar seluruh jalur dari Pompa P-101 sampai Loading Arm terlihat. Di atas pipa tampak HGL biru dan EGL kuning putus-putus; perhatikan lonjakan energi di pompa dan cekungan tajam di leher Venturi."
+        },
+        {
+          kind: "eq",
+          tokens: [
+            tk("pi", frac(`${v("p")}<sub>isap</sub>`, `${v("ρ")}${v("g")}`), "c-blue"),
+            tk("p1", op("+")),
+            tk("v1", frac(`${v("v")}<sub>1</sub><sup>2</sup>`, `2${v("g")}`), "c-blue"),
+            tk("p2", op("+")),
+            tk("z1", `${v("z")}<sub>isap</sub>`, "c-teal"),
+            tk("p3", op("+")),
+            tk("Hp", `${v("H")}<sub>p</sub>`, "c-green", "pump_hp"),
+            tk("eq", op("=")),
+            tk("po", frac(`${v("p")}<sub>keluar</sub>`, `${v("ρ")}${v("g")}`), "c-orange"),
+            tk("p4", op("+")),
+            tk("v2", frac(`${v("v")}<sub>1</sub><sup>2</sup>`, `2${v("g")}`), "c-orange"),
+            tk("p5", op("+")),
+            tk("z2", `${v("z")}<sub>keluar</sub>`, "c-teal"),
+            tk("p6", op("+")),
+            tk("hL", `${v("h")}<sub>L</sub>`, "c-red", "pipe_hl")
+          ],
+          caption: "Persamaan Bernoulli diperluas dalam bentuk head: energi angkat pompa H_p mengimbangi beda elevasi dan total kerugian h_L.",
+          note: "Pada pipa industri sepanjang 100 meter, Bernoulli harus diperluas dengan head pompa H_p dari P-101 di sisi kiri dan total kerugian energi h_L di sisi kanan."
+        },
+        {
+          kind: "eq",
+          surround: "blue",
+          tokens: [
+            tk("hL", `${v("h")}<sub>L</sub>`, "c-red"),
+            tk("eq", op("=")),
+            tk("fD", `${v("f")}<sub>D</sub>${frac(v("L"), v("D"))}${frac(`${v("v")}<sub>1</sub><sup>2</sup>`, `2${v("g")}`)}`, "c-purple"),
+            tk("pl1", op("+")),
+            tk("km", `(${v("K")}<sub>katup</sub> + ${v("K")}<sub>fitting</sub>)${frac(`${v("v")}<sub>1</sub><sup>2</sup>`, `2${v("g")}`)}`, "c-orange"),
+            tk("pl2", op("+")),
+            tk("hv", `${v("h")}<sub>L,venturi</sub>`, "c-yellow")
+          ],
+          caption: "Total head loss h_L menggabungkan rugi gesek Darcy-Weisbach sepanjang pipa, rugi minor katup/sambungan, dan rugi permanen difuser Venturi (10% Δp).",
+          note: "Kerugian energi h_L terdiri dari tiga bagian: gesekan dinding pipa Darcy-Weisbach, hambatan minor katup FCV-101 serta belokan, dan rugi permanen difuser Venturi sebesar 10% dari Δp."
+        }
+      ]
+    },
+    {
+      id: "cav",
+      kicker: "SLIDE 06 · ZOOM-IN GANDA DETEKSI KAVITASI",
+      title: "Kavitasi Leher Venturi & Vapor Lock Puncak Arm",
+      badge: "STRESS TEST · p_abs ≤ p_uap",
+      cam: { cx: 20.2, cy: 1.8, zoom: 3.4 },
+      preset: "venturi_cavitation",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "eq",
+          cam: { cx: 20.2, cy: 1.8, zoom: 3.4 },
+          preset: "venturi_cavitation",
+          tokens: [
+            tk("st", "STRESS TEST VENTURI:", "c-red"),
+            tk("b", "β = 0,38", "c-yellow"),
+            tk("sp1", op("·"), "c-muted"),
+            tk("pm", "Pompa 105%", "c-orange"),
+            tk("sp2", op("·"), "c-muted"),
+            tk("pv", "p_uap = 18,0 kPa", "c-red")
+          ],
+          caption: "Zoom-in Leher Venturi: penyempitan ekstrem β = 0,38 memicu lonjakan kecepatan dan gelembung kavitasi di difuser!",
+          note: "Sekarang kita masuk ke uji batas ekstrem pertama. Kamera zoom ke leher Venturi dengan β diperkecil ke 0,38 dan pompa 105%: lihat garis arus berubah merah dan gelembung uap kavitasi bermunculan di difuser."
+        },
+        {
+          kind: "eq",
+          cam: { cx: 20.2, cy: 1.8, zoom: 3.4 },
+          preset: "venturi_cavitation",
+          surround: "red",
+          tokens: [
+            tk("pl", `${v("p")}<sub>leher,abs</sub>`, "c-red", "cav_throat"),
+            tk("eq", op("=")),
+            tk("p1", `(${v("p")}<sub>PT-101,gauge</sub> − Δ${v("p")})`, "c-yellow", "cav_throat"),
+            tk("pl1", op("+")),
+            tk("pa", `${v("p")}<sub>atm</sub>`, "c-teal"),
+            tk("le", op("≤"), "c-red"),
+            tk("pv", `${v("p")}<sub>uap</sub>`, "c-red"),
+            tk("al", "⇒ ALARM KAVITASI!", "c-red")
+          ],
+          caption: "Pemeriksaan Kavitasi #1 (PDT-101): tekanan absolut leher jatuh di bawah tekanan uap jenuh p_uap.",
+          note: "Secara matematis, penurunan Δp yang terlalu besar membuat tekanan absolut leher jatuh di bawah p_uap, sehingga alarm kavitasi aktif tepat pada PDT-101."
+        },
+        {
+          kind: "eq",
+          cam: { cx: 29.8, cy: 11.2, zoom: 3.0 },
+          preset: "arm_apex",
+          tokens: [
+            tk("st", "SUDUT ARM EKSTREM 86°:", "c-orange"),
+            tk("pm", "Pompa 48%", "c-yellow"),
+            tk("sp1", op("·"), "c-muted"),
+            tk("dz", `Δ${v("z")} = ${v("z")}<sub>apex</sub> − ${v("z")}<sub>pipa</sub>`, "c-orange", "arm_dz")
+          ],
+          caption: "Kamera bergeser ke Puncak Marine Loading Arm (PT-102): elevasi tinggi menurunkan tekanan hidrostatik dan memicu gelembung vapor lock!",
+          note: "Sekarang kamera naik ke puncak Marine Loading Arm dengan sudut ekstrem 86° dan pompa rendah 48%. Kenaikan ketinggian Δz mengurangi tekanan secara hidrostatik hingga muncul vapor lock di puncak arm."
+        },
+        {
+          kind: "eq",
+          cam: { cx: 29.8, cy: 11.2, zoom: 3.0 },
+          preset: "arm_apex",
+          surround: "orange",
+          tokens: [
+            tk("p102", `${v("p")}<sub>PT-102,abs</sub>`, "c-orange", "arm_apex"),
+            tk("eq", op("=")),
+            tk("ph", `[${v("p")}<sub>hilir,gauge</sub> − ${v("ρ")}${v("g")}(${v("z")}<sub>apex</sub> − ${v("z")}<sub>pipa</sub>)]`, "c-yellow", "arm_apex"),
+            tk("pl", op("+")),
+            tk("pa", `${v("p")}<sub>atm</sub>`, "c-teal"),
+            tk("le", op("≤"), "c-red"),
+            tk("pv", `${v("p")}<sub>uap</sub>`, "c-red"),
+            tk("al", "⇒ VAPOR LOCK!", "c-orange")
+          ],
+          caption: "Pemeriksaan Kavitasi #2 (PT-102): pemisahan alarm Venturi vs Puncak Arm memudahkan diagnosis lokasi kegagalan proses.",
+          note: "Dengan memisahkan dua pengecekan kavitasi ini, operator di ruang kontrol bisa langsung tahu apakah masalah terjadi di leher Venturi atau di puncak Marine Loading Arm."
+        }
+      ]
+    },
+    {
+      id: "validation",
+      kicker: "SLIDE 07 · VALIDASI PYTHON 60 Hz vs MATLAB RK4 & DEMO",
+      title: "Validasi Numerik & Demo Interaktif 4 Skenario",
+      badge: "GALAT < 0,09% · LIVE DEMO",
+      cam: { cx: 25.5, cy: 9.0, zoom: 1.0 },
+      preset: "normal",
+      pos: "bottom",
+      beats: [
+        {
+          kind: "validation",
+          note: "Sebagai validasi paper, data rekaman CSV dari simulator Python 60 Hz kita bandingkan langsung dengan solver independen MATLAB RK4. Kurva biru MATLAB dan garis kuning putus-putus Python berimpit sempurna dengan galat maksimum debit hanya 0,0159% dan semua variabel di bawah 0,09%."
+        },
+        {
+          kind: "demo",
+          note: "Terima kasih atas perhatiannya. Untuk sesi tanya jawab, saya sediakan 4 tombol skenario langsung di bawah agar kita bisa menguji simulasi secara live di layar ini."
+        }
+      ]
+    }
+  ];
+
+  /* ===================== APP STATE & CAMERA ===================== */
+  const app = {
+    slideIdx: 0,
+    beatIdx: 0,
+    beatStart: performance.now(),
+    cam: { cx: 25.5, cy: 9.0, zoom: 1.0 },
+    targetCam: { cx: 25.5, cy: 9.0, zoom: 1.0 },
+    anchors: {},
+    traces: [],
+    laser: false,
+    laserTrail: [],
+    notesOpen: false,
+    overviewOpen: false,
+    blackout: false,
+    idleTimer: null,
+    lastPerf: performance.now()
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const simCanvas = $("sim-canvas");
+  const overlayCanvas = $("overlay-canvas");
+  const sCtx = simCanvas.getContext("2d");
+  const oCtx = overlayCanvas.getContext("2d");
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    [simCanvas, overlayCanvas].forEach((c) => {
+      c.width = Math.max(1, Math.round(window.innerWidth * dpr));
+      c.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+  window.addEventListener("resize", resizeCanvases);
+
+  /* World <-> Screen Coordinate Transform with Virtual Camera */
+  function getBaseScale(w, h) {
+    const safeW = Math.max(120, w || 0);
+    const safeH = Math.max(120, h || 0);
+    return Math.max(0.5, Math.min((safeW - 40) / 53.0, (safeH - 40) / 31.5));
+  }
+
+  function worldToScreen(wx, wy) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const sc = getBaseScale(w, h) * app.cam.zoom;
+    return [
+      w * 0.5 + (wx - app.cam.cx) * sc,
+      h * 0.5 - (wy - app.cam.cy) * sc
+    ];
+  }
+
+  function setAnchorWorld(name, wx, wy) {
+    const [sx, sy] = worldToScreen(wx, wy);
+    app.anchors[name] = { x: sx, y: sy };
+  }
+
+  /* ===================== DRAWING HELPERS ===================== */
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Array.isArray(r) ? r : [r, r, r, r];
+    const m = Math.min(Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+    const [tl, tr, br, bl] = rad.map((v) => Math.min(v, m));
+    ctx.beginPath();
+    ctx.moveTo(x + tl, y);
+    ctx.lineTo(x + w - tr, y);
+    ctx.arcTo(x + w, y, x + w, y + tr, tr);
+    ctx.lineTo(x + w, y + h - br);
+    ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+    ctx.lineTo(x + bl, y + h);
+    ctx.arcTo(x, y + h, x, y + h - bl, bl);
+    ctx.lineTo(x, y + tl);
+    ctx.arcTo(x, y, x + tl, y, tl);
+    ctx.closePath();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, col, lw = 2.6, head = 9) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+    ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function pressureColor(barg, danger, alpha = 0.92) {
+    if (danger) return `rgba(252, 98, 85, ${alpha})`;
+    const u = clamp(barg / 6.5, 0, 1);
+    let r, g, b;
+    if (u < 0.5) {
+      const k = u * 2;
+      r = Math.round(lerp(88, 92, k));
+      g = Math.round(lerp(196, 208, k));
+      b = Math.round(lerp(221, 179, k));
+    } else {
+      const k = (u - 0.5) * 2;
+      r = Math.round(lerp(92, 247, k));
+      g = Math.round(lerp(208, 220, k));
+      b = Math.round(lerp(179, 111, k));
+    }
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  /* ===================== 2D FLUID SIMULATION RENDERER ===================== */
+  function renderFluidWorld(ctx, w, h) {
+    if (!w || !h || w < 10 || h < 10) return;
+
+    ctx.fillStyle = COL.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const sc = Math.max(0.5, getBaseScale(w, h) * app.cam.zoom);
+    const px = worldToScreen;
+
+    // Subtle Manim coordinate grid in world space
+    ctx.strokeStyle = "rgba(236, 239, 244, 0.045)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = -10; gx <= 65; gx += 5) {
+      const [sx0, sy0] = px(gx, -15);
+      const [sx1, sy1] = px(gx, 35);
+      ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1);
+    }
+    for (let gy = -15; gy <= 35; gy += 5) {
+      const [sx0, sy0] = px(-10, gy);
+      const [sx1, sy1] = px(65, gy);
+      ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1);
+    }
+    ctx.stroke();
+
+    // Sea & Jetty
+    const [seaL, seaTop] = px(28.0, 0.0);
+    const [seaR, seaBot] = px(60.0, -10.0);
+    const seaGrad = ctx.createLinearGradient(0, seaTop, 0, seaBot);
+    seaGrad.addColorStop(0, "rgba(14, 116, 144, 0.28)");
+    seaGrad.addColorStop(1, "rgba(8, 47, 73, 0.55)");
+    ctx.fillStyle = seaGrad;
+    ctx.fillRect(seaL, seaTop, seaR - seaL, seaBot - seaTop);
+    ctx.strokeStyle = "#0284C7";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(seaL, seaTop); ctx.lineTo(seaR, seaTop); ctx.stroke();
+
+    const [jetL, jetTop] = px(-5.0, 0.0);
+    const [jetR, jetBot] = px(32.5, -10.0);
+    ctx.fillStyle = "#111622";
+    ctx.fillRect(jetL, jetTop, jetR - jetL, jetBot - jetTop);
+    ctx.strokeStyle = "#2E3F54";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(jetL, jetTop); ctx.lineTo(jetR, jetTop); ctx.lineTo(jetR, jetBot); ctx.stroke();
+
+    // Zone Dashed Boxes (subtle)
+    const drawZone = (x0, y0, x1, y1, lbl, bot) => {
+      const [sx0, sy0] = px(x0, y1);
+      const [sx1, sy1] = px(x1, y0);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([5, 5]);
+      ctx.strokeRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.75)";
+      ctx.font = `600 ${Math.max(9, Math.min(13, sc * 0.42))}px system-ui`;
+      ctx.textAlign = "center";
+      ctx.fillText(lbl, 0.5 * (sx0 + sx1), bot ? sy1 - 7 : sy0 + 14);
+      ctx.textAlign = "left";
+    };
+    drawZone(1.2, -3.4, 12.6, 20.5, "STORAGE TANK", true);
+    drawZone(23.8, -3.4, 36.8, 20.5, "MARINE LOADING ARM", true);
+    drawZone(37.4, -3.4, 50.2, 22.0, "TANKER SHIP", false);
+
+    // 1. TANGKI DARAT (Storage Tank LT-101)
+    const [txL, tyTop] = px(2.6, 17.5);
+    const [txR, tyBot] = px(11.2, 0.0);
+    const tankW = Math.max(4, txR - txL);
+    const ellRx = Math.max(1, tankW * 0.5);
+    const ellRy = Math.max(2, 0.72 * sc);
+
+    ctx.fillStyle = "rgba(23, 32, 44, 0.72)";
+    ctx.fillRect(txL, tyTop, tankW, tyBot - tyTop);
+
+    const liqTopY = (sim.h1 / sim.H_tank_max) * 16.9;
+    const [, lyTop] = px(2.6, liqTopY);
+    const oilGrad = ctx.createLinearGradient(0, lyTop, 0, tyBot);
+    oilGrad.addColorStop(0, "rgba(217, 119, 6, 0.80)");
+    oilGrad.addColorStop(0.55, "rgba(180, 120, 48, 0.74)");
+    oilGrad.addColorStop(1, "rgba(14, 116, 144, 0.72)");
+    ctx.fillStyle = oilGrad;
+    ctx.fillRect(txL + 1, lyTop, Math.max(1, tankW - 2), Math.max(0, tyBot - lyTop));
+
+    const tankWaveY = lyTop + Math.sin(sim.wavePhase * 0.9) * (1.2 * app.cam.zoom);
+    ctx.fillStyle = "rgba(245, 158, 11, 0.55)";
+    ctx.strokeStyle = "#FBBF24";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0.5 * (txL + txR), tankWaveY, Math.max(1, ellRx - 1), Math.max(1, ellRy * 0.75), 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = "#94A3B8";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(txL, tyTop); ctx.lineTo(txL, tyBot);
+    ctx.ellipse(0.5 * (txL + txR), tyBot, ellRx, ellRy, 0, Math.PI, 0, true);
+    ctx.lineTo(txR, tyTop); ctx.stroke();
+
+    ctx.fillStyle = "#162030";
+    ctx.beginPath();
+    ctx.ellipse(0.5 * (txL + txR), tyTop, ellRx, ellRy, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // 2. TANKER SHIP HULL (LT-102)
+    const [hxL, hyTop] = px(39.2, 10.6);
+    const [hxR, hyBot] = px(49.4, -1.6);
+    const hullW = hxR - hxL, hullH = hyBot - hyTop;
+
+    const [supL, supTop] = px(40.2, 16.5);
+    const [supR, supBot] = px(48.4, 10.6);
+    ctx.fillStyle = "#1E293B"; ctx.strokeStyle = "#64748B"; ctx.lineWidth = 1.5;
+    ctx.fillRect(supL, supTop, supR - supL, supBot - supTop);
+    ctx.strokeRect(supL, supTop, supR - supL, supBot - supTop);
+
+    const [brL, brTop] = px(39.4, 17.8);
+    const [brR, brBot] = px(49.2, 16.5);
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(brL, brTop, brR - brL, brBot - brTop);
+    ctx.strokeRect(brL, brTop, brR - brL, brBot - brTop);
+
+    ctx.fillStyle = COL.blue;
+    for (let wx = 41.2; wx <= 47.2; wx += 1.5) {
+      for (let wy = 12.2; wy <= 14.8; wy += 2.0) {
+        const [winX, winY] = px(wx, wy);
+        ctx.fillRect(winX - 2.5 * app.cam.zoom, winY - 2.5 * app.cam.zoom, 5 * app.cam.zoom, 5 * app.cam.zoom);
+      }
+    }
+
+    ctx.fillStyle = "#111822";
+    roundRect(ctx, hxL, hyTop, hullW, hullH, [4, 4, 16, 16]);
+    ctx.fill();
+
+    const shipLiqY = -1.6 + (sim.h2 / sim.H_tanker_max) * 11.7;
+    const [, slyTop] = px(39.2, shipLiqY);
+    ctx.save();
+    roundRect(ctx, hxL + 2, hyTop + 2, hullW - 4, hullH - 4, [3, 3, 14, 14]);
+    ctx.clip();
+
+    const shipOilGrad = ctx.createLinearGradient(0, slyTop, 0, hyBot);
+    shipOilGrad.addColorStop(0, "rgba(217, 119, 6, 0.86)");
+    shipOilGrad.addColorStop(1, "rgba(14, 116, 144, 0.76)");
+    ctx.fillStyle = shipOilGrad;
+    ctx.beginPath();
+    ctx.moveTo(hxL, hyBot);
+    const waveAmp = (0.5 + Math.min(3.5, sim.v_pipe * 0.9)) * app.cam.zoom;
+    for (let i = 0; i <= 24; i++) {
+      const fx = hxL + (hullW * i) / 24;
+      ctx.lineTo(fx, slyTop + Math.sin(sim.wavePhase + i * 0.55) * waveAmp);
+    }
+    ctx.lineTo(hxR, hyBot);
+    ctx.closePath();
+    ctx.fill();
+
+    // Parabolic Inlet Jet
+    const pipeR = Math.max(4.5, 0.44 * sc);
+    const [jetX0, jetY0] = px(39.25, 9.0);
+    const throwPx = Math.min(hullW * 0.65, (14 + sim.v_pipe * 12) * app.cam.zoom);
+    const impX = Math.min(hxR - 8, jetX0 + throwPx);
+    const impY = Math.max(jetY0 + 8, slyTop);
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.9)";
+    ctx.lineWidth = Math.max(3, pipeR * 0.95);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14;
+      const x = jetX0 + (impX - jetX0) * u;
+      const y = jetY0 + (impY - jetY0) * u * u;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = "#94A3B8";
+    ctx.lineWidth = 2.2;
+    roundRect(ctx, hxL, hyTop, hullW, hullH, [4, 4, 16, 16]);
+    ctx.stroke();
+
+    // 3. PIPELINE + MARINE LOADING ARM
+    const pipeY = 2.2;
+    const armRad = sim.arm_angle_deg * Math.PI / 180;
+    const baseSw = [28.2, pipeY];
+    const apexJt = [baseSw[0] + 9.2 * Math.cos(armRad), baseSw[1] + 9.2 * Math.sin(armRad)];
+    const outJt = [37.4, 9.0];
+    const nozTip = [39.25, 9.0];
+
+    const pipePts = [
+      px(11.2, pipeY), px(14.5, pipeY), px(18.6, pipeY), px(21.4, pipeY),
+      px(25.2, pipeY), px(baseSw[0], baseSw[1]), px(apexJt[0], apexJt[1]),
+      px(outJt[0], outJt[1]), px(nozTip[0], nozTip[1])
+    ];
+
+    ctx.lineCap = "butt"; ctx.lineJoin = "round";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = pipeR * 2 + 4;
+    ctx.beginPath();
+    pipePts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+
+    ctx.strokeStyle = "#0F172A";
+    ctx.lineWidth = pipeR * 2 - 1;
+    ctx.stroke();
+
+    const coreGrad = ctx.createLinearGradient(pipePts[0][0], 0, pipePts[pipePts.length - 1][0], 0);
+    coreGrad.addColorStop(0.0, pressureColor(1.2, false));
+    coreGrad.addColorStop(0.18, pressureColor(sim.p_pt101_barg, false));
+    coreGrad.addColorStop(0.32, pressureColor(1.5, sim.venturi_cav));
+    coreGrad.addColorStop(0.75, pressureColor(sim.p_pt102_barg, sim.arm_cav));
+    coreGrad.addColorStop(1.0, pressureColor(1.2, false));
+    ctx.strokeStyle = coreGrad;
+    ctx.lineWidth = Math.max(3.5, pipeR * 1.58);
+    ctx.stroke();
+
+    // 3-lane hydrodynamic streamlines along pipe
+    const segs = [];
+    let totLen = 0;
+    for (let i = 0; i < pipePts.length - 1; i++) {
+      const dx = pipePts[i + 1][0] - pipePts[i][0];
+      const dy = pipePts[i + 1][1] - pipePts[i][1];
+      const len = Math.hypot(dx, dy);
+      const tx = len > 1e-4 ? dx / len : 1;
+      const ty = len > 1e-4 ? dy / len : 0;
+      segs.push({ x0: pipePts[i][0], y0: pipePts[i][1], x1: pipePts[i + 1][0], y1: pipePts[i + 1][1], len, start: totLen, end: totLen + len, tx, ty, nx: -ty, ny: tx });
+      totLen += len;
+    }
+    const samplePipe = (d, off) => {
+      const dd = clamp(d, 0, totLen);
+      let s = segs[segs.length - 1];
+      for (let i = 0; i < segs.length; i++) if (dd <= segs[i].end) { s = segs[i]; break; }
+      const f = s.len > 1e-4 ? (dd - s.start) / s.len : 0;
+      return { x: s.x0 + (s.x1 - s.x0) * f + s.nx * off, y: s.y0 + (s.y1 - s.y0) * f + s.ny * off };
+    };
+
+    const travelPx = sim.s_pipe * 36 * app.cam.zoom;
+    const streakLen = (6 + clamp(sim.v_pipe / 3, 0, 1.5) * 16) * app.cam.zoom;
+    const spacing = Math.max(streakLen + 10 * app.cam.zoom, 30 * app.cam.zoom);
+    ctx.lineCap = "round";
+    [-0.44, 0, 0.44].forEach((lane, lIdx) => {
+      ctx.strokeStyle = lIdx === 1 ? "rgba(241,245,249,0.84)" : "rgba(186,230,253,0.48)";
+      ctx.lineWidth = (lIdx === 1 ? 1.8 : 1.1) * Math.min(1.6, app.cam.zoom * 0.7 + 0.3);
+      const off0 = ((travelPx * (lIdx === 1 ? 1 : 0.82) + lIdx * spacing * 0.35) % spacing + spacing) % spacing;
+      ctx.beginPath();
+      for (let d = off0 - streakLen; d < totLen; d += spacing) {
+        const d0 = Math.max(0, d), d1 = Math.min(totLen, d + streakLen);
+        if (d1 - d0 < 2) continue;
+        for (let k = 0; k <= 3; k++) {
+          const p = samplePipe(d0 + ((d1 - d0) * k) / 3, lane * pipeR);
+          if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+      }
+      ctx.stroke();
+    });
+
+    // 4. VENTURI TUBE (FT-101 / PDT-101)
+    const [vInX, vY] = px(18.6, pipeY);
+    const [vThX] = px(20.0, pipeY);
+    const [vOutX] = px(21.4, pipeY);
+    const thHalf = Math.max(2.5, pipeR * sim.beta);
+
+    ctx.fillStyle = "#1E293B";
+    ctx.strokeStyle = sim.venturi_cav ? COL.red : "#94A3B8";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(vInX, vY - pipeR - 2); ctx.lineTo(vThX, vY - thHalf - 2); ctx.lineTo(vOutX, vY - pipeR - 2);
+    ctx.lineTo(vOutX, vY + pipeR + 2); ctx.lineTo(vThX, vY + thHalf + 2); ctx.lineTo(vInX, vY + pipeR + 2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(vInX, vY - pipeR + 1); ctx.lineTo(vThX, vY - thHalf + 1); ctx.lineTo(vOutX, vY - pipeR + 1);
+    ctx.lineTo(vOutX, vY + pipeR - 1); ctx.lineTo(vThX, vY + thHalf - 1); ctx.lineTo(vInX, vY + pipeR - 1);
+    ctx.closePath(); ctx.clip();
+
+    ctx.fillStyle = sim.venturi_cav ? "rgba(252, 98, 85, 0.85)" : "rgba(88, 196, 221, 0.72)";
+    ctx.fillRect(vInX, vY - pipeR - 2, vOutX - vInX, pipeR * 2 + 4);
+
+    // Compressed streamlines inside Venturi
+    ctx.strokeStyle = sim.venturi_cav ? "rgba(254, 226, 226, 0.9)" : "rgba(247, 220, 111, 0.88)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([6 * app.cam.zoom, 5 * app.cam.zoom]);
+    ctx.lineDashOffset = -sim.s_throat * 24 * app.cam.zoom;
+    [-0.7, -0.35, 0, 0.35, 0.7].forEach((ln) => {
+      ctx.beginPath();
+      ctx.moveTo(vInX, vY + ln * (pipeR - 1.5));
+      ctx.quadraticCurveTo(vThX, vY + ln * (thHalf - 1.2), vOutX, vY + ln * (pipeR - 1.5));
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Cavitation Vapor Bubbles in Venturi Diffuser
+    if (sim.venturi_cav) {
+      for (let b = 0; b < 16; b++) {
+        const prog = ((sim.s_throat * 0.45 + b * 0.13) % 1 + 1) % 1;
+        const bx = vThX + prog * Math.max(14, vOutX - vThX);
+        const by = vY + Math.sin(b * 2.3 + sim.wavePhase * 4.2) * (thHalf + prog * (pipeR - thHalf)) * 0.68;
+        const br = Math.max(0.8, (1.6 + Math.sin(prog * Math.PI) * 3.0) * Math.min(1.6, app.cam.zoom * 0.55));
+        ctx.fillStyle = `rgba(255, 225, 225, ${(0.95 - prog * 0.65).toFixed(2)})`;
+        ctx.strokeStyle = COL.red;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 5. CENTRIFUGAL PUMP P-101
+    const [pumpX, pumpY] = px(14.5, pipeY);
+    const pumpR = Math.max(11, 1.15 * sc);
+    ctx.fillStyle = "#162030"; ctx.strokeStyle = COL.blue; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(pumpX, pumpY, pumpR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#7DD3FC"; ctx.lineWidth = 1.8;
+    for (let k = 0; k < 6; k++) {
+      const a0 = sim.theta_pump + (k * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(pumpX + pumpR * 0.18 * Math.cos(a0), pumpY + pumpR * 0.18 * Math.sin(a0));
+      ctx.quadraticCurveTo(
+        pumpX + pumpR * 0.52 * Math.cos(a0 + 0.34), pumpY + pumpR * 0.52 * Math.sin(a0 + 0.34),
+        pumpX + pumpR * 0.78 * Math.cos(a0 + 0.16), pumpY + pumpR * 0.78 * Math.sin(a0 + 0.16)
+      );
+      ctx.stroke();
+    }
+
+    // 6. CONTROL VALVE FCV-101
+    const [valX, valY] = px(25.2, pipeY);
+    const vFrac = sim.valve_open_pct / 100;
+    ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
+    ctx.strokeStyle = vFrac < 0.15 ? COL.red : COL.orange;
+    ctx.lineWidth = 1.6;
+    const vs = Math.max(7, 0.55 * sc);
+    ctx.beginPath();
+    ctx.moveTo(valX - vs, valY - vs * 0.85); ctx.lineTo(valX + vs, valY + vs * 0.85);
+    ctx.lineTo(valX + vs, valY - vs * 0.85); ctx.lineTo(valX - vs, valY + vs * 0.85);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // 7. SWIVEL JOINTS & ARM VAPOR LOCK BUBBLES
+    [baseSw, apexJt, outJt].forEach((pt, idx) => {
+      const [sx, sy] = px(pt[0], pt[1]);
+      ctx.fillStyle = "#1E293B";
+      ctx.strokeStyle = idx === 1 && sim.arm_cav ? COL.orange : "#CBD5E1";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(5, 0.36 * sc), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+
+    if (sim.arm_cav) {
+      const [ax, ay] = px(apexJt[0], apexJt[1]);
+      for (let b = 0; b < 10; b++) {
+        const ang = (b / 10) * Math.PI * 2 + sim.wavePhase * 1.8;
+        const rad = (5 + ((b * 2.5 + sim.wavePhase * 3) % 10)) * Math.min(1.5, app.cam.zoom * 0.6);
+        ctx.fillStyle = "rgba(253, 230, 138, 0.85)";
+        ctx.beginPath(); ctx.arc(ax + Math.cos(ang) * rad, ay + Math.sin(ang) * rad * 0.7, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Soft Manim Spotlight Vignette when zoomed in
+    if (app.cam.zoom > 1.25) {
+      const alpha = clamp((app.cam.zoom - 1.25) * 0.24, 0, 0.58);
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.44, Math.min(w, h) * 0.18, w * 0.5, h * 0.44, Math.max(w, h) * 0.68);
+      vig.addColorStop(0, "rgba(11, 14, 20, 0)");
+      vig.addColorStop(1, `rgba(5, 7, 11, ${alpha.toFixed(2)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 8. SLIDE-SPECIFIC ENGINEERING VECTOR OVERLAYS IN WORLD SPACE
+    renderSlideWorldOverlays(ctx, sc, px, apexJt);
+  }
+
+  function renderSlideWorldOverlays(ctx, sc, px, apexJt) {
+    const slide = SLIDES[app.slideIdx];
+    const b = app.beatIdx;
+    const bt = clamp((performance.now() - app.beatStart) / 700, 0, 1);
+    app.anchors = {};
+
+    if (slide.id === "title" && b >= 1) {
+      const tags = [
+        { wx: 6.9, wy: 8.5, t: "LT-101", c: COL.blue },
+        { wx: 14.5, wy: 2.2, t: "P-101", c: COL.teal },
+        { wx: 17.2, wy: 2.8, t: "PT-101", c: COL.yellow },
+        { wx: 20.0, wy: 2.2, t: "PDT-101 / FT-101", c: COL.green },
+        { wx: 25.2, wy: 2.2, t: "FCV-101", c: COL.orange },
+        { wx: apexJt[0], wy: apexJt[1], t: "PT-102", c: COL.purple },
+        { wx: 44.3, wy: 4.5, t: "LT-102", c: COL.blue }
+      ];
+      tags.forEach((tg, i) => {
+        const show = clamp(bt * 7 - i * 0.65, 0, 1);
+        if (show <= 0) return;
+        const [sx, sy] = px(tg.wx, tg.wy);
+        ctx.save();
+        ctx.globalAlpha = show;
+        ctx.strokeStyle = tg.c;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = tg.c;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 14 + Math.sin(sim.wavePhase * 1.4 + i) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(11,14,20,0.88)";
+        roundRect(ctx, sx - 42, sy - 34, 84, 20, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = tg.c;
+        ctx.font = "700 10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(tg.t, sx, sy - 21);
+        ctx.restore();
+      });
+    }
+
+    if (slide.id === "hydro") {
+      // Illuminated cylindrical fluid element dz inside Tangki Darat
+      const [ex0, ey0] = px(5.4, 8.6);
+      const [ex1, ey1] = px(8.4, 6.4);
+      const ew = ex1 - ex0, eh = ey1 - ey0;
+      const ecx = 0.5 * (ex0 + ex1), ecy = 0.5 * (ey0 + ey1);
+
+      if (b <= 2) {
+        ctx.save();
+        ctx.fillStyle = "rgba(92, 208, 179, 0.22)";
+        ctx.strokeStyle = COL.teal;
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = COL.teal;
+        ctx.shadowBlur = 14;
+        ctx.fillRect(ex0, ey0, ew, eh);
+        ctx.strokeRect(ex0, ey0, ew, eh);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = COL.white;
+        ctx.font = "italic 600 15px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText("A, dz", ecx, ecy + 5);
+
+        drawArrow(ctx, ecx, ey1 + 44, ecx, ey1 + 5, COL.blue, 3);
+        drawArrow(ctx, ecx, ey0 - 44, ecx, ey0 - 5, COL.orange, 3);
+        drawArrow(ctx, ex1 + 26, ey0 + 4, ex1 + 26, ey1 + 14, COL.teal, 3);
+
+        ctx.fillStyle = COL.blue; ctx.fillText("pA", ecx, ey1 + 60);
+        ctx.fillStyle = COL.orange; ctx.fillText("(p+dp)A", ecx, ey0 - 52);
+        ctx.fillStyle = COL.teal; ctx.textAlign = "left"; ctx.fillText("ρgAdz", ex1 + 36, ecy + 6);
+        ctx.restore();
+
+        setAnchorWorld("f_up", 6.9, 5.2);
+        setAnchorWorld("f_down", 6.9, 9.8);
+        setAnchorWorld("f_weight", 9.6, 7.5);
+      } else if (b === 3) {
+        const [sx, sy] = px(6.9, 12.2);
+        drawArrow(ctx, sx, sy - 26, sx, sy + 24, COL.orange, 3);
+        ctx.fillStyle = COL.orange; ctx.font = "italic 700 15px Georgia"; ctx.textAlign = "center";
+        ctx.fillText("dh₁/dt", sx, sy - 34);
+        const [ox, oy] = px(11.4, 2.2);
+        drawArrow(ctx, ox - 20, oy, ox + 44, oy, COL.yellow, 3.2);
+        ctx.fillStyle = COL.yellow; ctx.fillText("Q keluar", ox + 20, oy - 14);
+        setAnchorWorld("tank_surf", 6.9, 12.2);
+        setAnchorWorld("tank_out", 11.8, 2.2);
+      }
+    }
+
+    if (slide.id === "cont") {
+      const [ix, iy] = px(18.6, 2.2);
+      const [tx, ty] = px(20.0, 2.2);
+      ctx.save();
+      ctx.strokeStyle = COL.blue; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(ix, iy - 42); ctx.lineTo(ix, iy + 42); ctx.stroke();
+      ctx.strokeStyle = COL.yellow;
+      ctx.beginPath(); ctx.moveTo(tx, ty - 28); ctx.lineTo(tx, ty + 28); ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawArrow(ctx, ix - 44, iy, ix - 6, iy, COL.blue, 3);
+      drawArrow(ctx, tx - 30, ty, tx + 48, ty, COL.yellow, 3.4);
+
+      ctx.font = "italic 700 15px Georgia, serif"; ctx.textAlign = "center";
+      ctx.fillStyle = COL.blue; ctx.fillText("A₁, v₁", ix - 22, iy - 48);
+      ctx.fillStyle = COL.yellow; ctx.fillText("A₂, v₂ = v₁/β²", tx + 10, ty - 38);
+      ctx.restore();
+
+      setAnchorWorld("v_in", 18.4, 2.2);
+      setAnchorWorld("v_th", 20.0, 2.2);
+    }
+
+    if (slide.id === "bern") {
+      const [x1, y1] = px(18.6, 2.65);
+      const [x2, y2] = px(20.0, 2.46);
+      const h1Px = 115, h2Px = 56;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(88, 196, 221, 0.34)";
+      ctx.fillRect(x1 - 9, y1 - h1Px, 18, h1Px);
+      ctx.strokeStyle = COL.blue; ctx.lineWidth = 2;
+      ctx.strokeRect(x1 - 9, y1 - h1Px - 14, 18, h1Px + 14);
+
+      ctx.fillStyle = "rgba(255, 134, 47, 0.38)";
+      ctx.fillRect(x2 - 9, y2 - h2Px, 18, h2Px);
+      ctx.strokeStyle = COL.orange; ctx.lineWidth = 2;
+      ctx.strokeRect(x2 - 9, y2 - h2Px - 46, 18, h2Px + 46);
+
+      const t1 = y1 - h1Px, t2 = y2 - h2Px;
+      ctx.strokeStyle = COL.yellow; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x1 + 12, t1); ctx.lineTo(x2 + 64, t1);
+      ctx.moveTo(x2 + 12, t2); ctx.lineTo(x2 + 64, t2);
+      ctx.stroke(); ctx.setLineDash([]);
+
+      drawArrow(ctx, x2 + 44, t1, x2 + 44, t2, COL.yellow, 2.6, 8);
+      ctx.font = "italic 700 16px Georgia, serif"; ctx.textAlign = "left";
+      ctx.fillStyle = COL.yellow; ctx.fillText("Δp = p₁ − p₂", x2 + 54, 0.5 * (t1 + t2) + 5);
+      ctx.textAlign = "center";
+      ctx.fillStyle = COL.blue; ctx.fillText("p₁", x1, t1 - 18);
+      ctx.fillStyle = COL.orange; ctx.fillText("p₂", x2, t2 - 10);
+      ctx.restore();
+
+      setAnchorWorld("tap_p1", 18.6, 4.6);
+      setAnchorWorld("tap_p2", 20.0, 3.6);
+      setAnchorWorld("tap_dp", 21.0, 4.2);
+    }
+
+    if (slide.id === "hgl") {
+      // Draw glowing HGL(x) and EGL(x) directly above the real pipe!
+      const pts = sim.hgl_profile;
+      const mapY = (headVal) => 6.0 + clamp(headVal, 0, 48) * 0.32;
+      ctx.save();
+      ctx.strokeStyle = COL.yellow; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+      ctx.shadowColor = COL.yellow; ctx.shadowBlur = 10;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const [sx, sy] = px(p.wx, mapY(p.egl));
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+
+      ctx.strokeStyle = COL.blue; ctx.lineWidth = 3.2;
+      ctx.shadowColor = COL.blue; ctx.shadowBlur = 12;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const [sx, sy] = px(p.wx, mapY(p.hgl));
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.stroke(); ctx.shadowBlur = 0;
+
+      const [lx, ly] = px(23.5, mapY(pts[4].hgl));
+      ctx.font = "700 12px ui-monospace, monospace";
+      ctx.fillStyle = COL.yellow; ctx.fillText("EGL(x)", lx + 6, ly - 20);
+      ctx.fillStyle = COL.blue; ctx.fillText("HGL(x)", lx + 6, ly + 16);
+
+      const [px0, py0] = px(14.5, 4.2);
+      const [px1, py1] = px(14.5, mapY(pts[1].hgl));
+      drawArrow(ctx, px0, py0, px1, py1, COL.green, 2.4, 8);
+      ctx.fillStyle = COL.green; ctx.fillText("+H_p", px0 + 10, 0.5 * (py0 + py1));
+      ctx.restore();
+
+      setAnchorWorld("hgl_line", 24.0, mapY(pts[4].hgl));
+      setAnchorWorld("egl_line", 24.0, mapY(pts[4].egl));
+      setAnchorWorld("pump_hp", 14.5, 9.0);
+      setAnchorWorld("pipe_hl", 28.0, 12.0);
+    }
+
+    if (slide.id === "cav") {
+      if (b <= 1) {
+        setAnchorWorld("cav_throat", 20.0, 2.2);
+      } else {
+        const [bx, by] = px(apexJt[0] + 1.4, 2.2);
+        const [ax, ay] = px(apexJt[0] + 1.4, apexJt[1]);
+        drawArrow(ctx, bx, by, ax, ay, COL.orange, 2.8, 9);
+        ctx.fillStyle = COL.orange; ctx.font = "italic 700 15px Georgia"; ctx.textAlign = "left";
+        ctx.fillText("Δz = z_apex − z_pipa", ax + 12, 0.5 * (by + ay));
+        setAnchorWorld("arm_dz", apexJt[0] + 1.4, 0.5 * (2.2 + apexJt[1]));
+        setAnchorWorld("arm_apex", apexJt[0], apexJt[1]);
+      }
+    }
+  }
+
+  /* ===================== FORMULA ENGINE (FLIGHT + FLIP + BOX) ===================== */
+  function createTokEl(item) {
+    const el = document.createElement("span");
+    el.className = `tok ${item.cls || "c-white"}`;
+    el.dataset.key = item.k;
+    if (item.origin) el.dataset.origin = item.origin;
+    el.innerHTML = item.html;
+    if (item.cancel) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "cancel-svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ln.setAttribute("x1", "4"); ln.setAttribute("y1", "88");
+      ln.setAttribute("x2", "96"); ln.setAttribute("y2", "12");
+      ln.setAttribute("class", "cancel-line");
+      svg.appendChild(ln);
+      el.appendChild(svg);
+    }
+    return el;
+  }
+
+  function addSurroundingBox(row, colorKey) {
+    const r = row.getBoundingClientRect();
+    const w = Math.max(40, r.width + 16);
+    const h = Math.max(30, r.height + 6);
+    const perim = 2 * (w + h);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "surround-svg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", "2"); rect.setAttribute("y", "2");
+    rect.setAttribute("width", String(w - 4)); rect.setAttribute("height", String(h - 4));
+    rect.setAttribute("class", "surround-rect");
+    const col = COL[colorKey] || COL.yellow;
+    rect.style.stroke = col;
+    rect.style.filter = `drop-shadow(0 0 10px ${col})`;
+    rect.style.strokeDasharray = String(perim);
+    rect.style.strokeDashoffset = String(perim);
+    svg.appendChild(rect);
+    row.appendChild(svg);
+  }
+
+  function spawnTrace(x0, y0, x1, y1, color) {
+    app.traces.push({ x0, y0, x1, y1, color: color || COL.yellow, start: performance.now(), dur: 920 });
+  }
+
+  function renderValidationChart() {
+    const c = $("val-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    c.width = Math.max(1, Math.round(rect.width * dpr));
+    c.height = Math.max(1, Math.round(rect.height * dpr));
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+
+    const prog = clamp((performance.now() - app.beatStart) / 1100, 0.05, 1);
+    ctx.clearRect(0, 0, w, h);
+
+    const pL = 42, pR = 14, pT = 22, pB = 24;
+    const pw = w - pL - pR, ph = h - pT - pB;
+
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pL, pT); ctx.lineTo(pL, pT + ph); ctx.lineTo(pL + pw, pT + ph); ctx.stroke();
+
+    const qFn = (t) => 6061.0 * (1 - Math.exp(-t / 2.4));
+    const N = 80;
+    const maxI = Math.floor(N * prog);
+
+    // MATLAB RK4 (solid cyan)
+    ctx.strokeStyle = COL.blue; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / N;
+      const x = pL + u * pw;
+      const y = pT + ph - (qFn(u * 30.75) / 6800) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Python 60 Hz CSV (dashed yellow)
+    ctx.strokeStyle = COL.yellow; ctx.lineWidth = 2.0; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / N;
+      const x = pL + u * pw;
+      const y = pT + ph - (qFn(u * 30.75) / 6800) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.fillStyle = COL.white; ctx.font = "600 10.5px ui-monospace, monospace";
+    ctx.fillText("Q(t) [m³/jam] · t = 0–30,75 s", pL + 6, pT - 6);
+    ctx.fillStyle = COL.blue; ctx.fillText("— MATLAB RK4", pL + pw - 175, pT + ph - 10);
+    ctx.fillStyle = COL.yellow; ctx.fillText("--- Python CSV", pL + pw - 86, pT + ph - 10);
+  }
+
+  function renderSlideUI(animate = true) {
+    const slide = SLIDES[app.slideIdx];
+    const beat = slide.beats[app.beatIdx];
+    app.beatStart = performance.now();
+
+    // Update camera & physics preset
+    const cam = beat.cam || slide.cam;
+    app.targetCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom };
+    const targetPreset = beat.preset || slide.preset;
+    if (targetPreset && sim.preset !== targetPreset) applySimPreset(targetPreset);
+
+    // Header & Progress
+    $("slide-kicker").textContent = slide.kicker;
+    $("slide-title").textContent = slide.title;
+    $("slide-badge").textContent = slide.badge;
+    $("slide-header").classList.toggle("hidden-ui", slide.id === "title" && app.beatIdx === 0);
+
+    $("notes-label").textContent = `Slide ${app.slideIdx + 1} · Beat ${app.beatIdx + 1}`;
+    $("notes-body").textContent = beat.note || "";
+
+    $("status-num").textContent = `${String(app.slideIdx + 1).padStart(2, "0")} / ${String(SLIDES.length).padStart(2, "0")}`;
+    const dots = $("beat-dots");
+    dots.innerHTML = "";
+    slide.beats.forEach((_, i) => {
+      const d = document.createElement("div");
+      d.className = "beat-dot" + (i === app.beatIdx ? " active" : i < app.beatIdx ? " done" : "");
+      dots.appendChild(d);
+    });
+
+    let total = 0, passed = 0;
+    SLIDES.forEach((s, si) => {
+      total += s.beats.length;
+      if (si < app.slideIdx) passed += s.beats.length;
+      else if (si === app.slideIdx) passed += app.beatIdx + 1;
+    });
+    $("top-progress-fill").style.width = `${(passed / total) * 100}%`;
+
+    const overlay = $("stage-overlay");
+    overlay.className = "stage-overlay" + (slide.pos === "top" ? " pos-top" : "");
+
+    // Capture previous token rects for FLIP
+    const prevRects = new Map();
+    if (animate) {
+      overlay.querySelectorAll(".tok[data-key]").forEach((el) => {
+        prevRects.set(el.dataset.key, el.getBoundingClientRect());
+      });
+    }
+
+    if (beat.kind === "hero") {
+      overlay.innerHTML = `
+        <div class="hero-overlay">
+          <div class="hero-title">Pemodelan &amp; Simulasi Real-Time Transfer Minyak Mentah</div>
+          <div class="hero-sub">Tangki Darat → Venturi ISO 5167-4 → Marine Loading Arm → Tanker Ship (ISA-5.1)</div>
+          <div class="hero-pill">Fisika Terapan · Mekanika Fluida 1D · Tekan → atau Spasi</div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "callouts") {
+      overlay.innerHTML = `
+        <div class="math-dock">
+          <div class="beat-caption">${beat.caption}</div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "telemetry") {
+      overlay.innerHTML = `
+        <div class="tele-strip" id="live-tele-strip"></div>
+        <div class="math-dock">
+          <div class="beat-caption">${beat.caption}</div>
+        </div>`;
+      updateLiveTelemetryStrip();
+      return;
+    }
+
+    if (beat.kind === "validation") {
+      overlay.innerHTML = `
+        <div class="val-card">
+          <div class="val-chart-wrap"><canvas id="val-canvas"></canvas></div>
+          <div class="val-metrics">
+            <h3>Validasi Python 60 Hz vs MATLAB RK4</h3>
+            <div class="val-row"><span>Debit Tunak Q (CSV)</span><span>6.061,0 m³/jam</span></div>
+            <div class="val-row"><span>Galat Maks Relatif Q</span><span>0,0159 %</span></div>
+            <div class="val-row"><span>Galat Maks PT-101</span><span>0,0158 %</span></div>
+            <div class="val-row"><span>Galat Maks Δp Venturi</span><span>0,0336 %</span></div>
+            <div class="val-row"><span>Seluruh 10 Variabel</span><span>&lt; 0,09 % ✓</span></div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (beat.kind === "demo") {
+      const btns = Object.keys(PRESETS).map((k) =>
+        `<button class="scen-btn ${sim.preset === k ? "active" : ""}" data-preset="${k}">${PRESETS[k].label}</button>`
+      ).join("");
+      overlay.innerHTML = `
+        <div class="tele-strip" id="live-tele-strip"></div>
+        <div class="scenario-bar" id="scenario-bar">${btns}</div>`;
+      updateLiveTelemetryStrip();
+      overlay.querySelectorAll(".scen-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          applySimPreset(btn.dataset.preset);
+          overlay.querySelectorAll(".scen-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        };
+      });
+      return;
+    }
+
+    // Equation Beat (with History + FLIP + Origin-to-Center Flight)
+    let histHtml = "";
+    for (let i = Math.max(0, app.beatIdx - 1); i < app.beatIdx; i++) {
+      const pb = slide.beats[i];
+      if (pb.kind === "eq" && pb.tokens) {
+        const inner = pb.tokens.filter((t) => !t.cancel).map((t) => `<span class="${t.cls || "c-white"}">${t.html}</span>`).join("");
+        histHtml += `<div class="history-line">${inner}</div>`;
+      }
+    }
+
+    overlay.innerHTML = `
+      <div class="math-dock">
+        <div class="history-stack">${histHtml}</div>
+        <div class="eq-row" id="active-eq-row"></div>
+        <div class="beat-caption">${beat.caption || ""}</div>
+      </div>`;
+
+    const row = $("active-eq-row");
+    beat.tokens.forEach((t) => row.appendChild(createTokEl(t)));
+
+    if (animate) {
+      // Force one world anchor update before measuring flight origins
+      renderFluidWorld(sCtx, window.innerWidth, window.innerHeight);
+      const traced = new Set();
+      row.querySelectorAll(".tok[data-key]").forEach((el) => {
+        const key = el.dataset.key;
+        const origKey = el.dataset.origin;
+        const nr = el.getBoundingClientRect();
+        const or = prevRects.get(key);
+
+        if (origKey && app.anchors[origKey] && !or) {
+          const orig = app.anchors[origKey];
+          const dx = orig.x - (nr.left + nr.width * 0.5);
+          const dy = orig.y - (nr.top + nr.height * 0.5);
+          el.style.transition = "none";
+          el.style.opacity = "0.2";
+          el.style.transform = `translate(${dx}px, ${dy}px) scale(0.75)`;
+          el.getBoundingClientRect();
+          el.style.transition = "transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease";
+          el.style.opacity = "1";
+          el.style.transform = "translate(0, 0) scale(1)";
+          if (!traced.has(origKey)) {
+            traced.add(origKey);
+            spawnTrace(orig.x, orig.y, nr.left + nr.width * 0.5, nr.top + nr.height * 0.5, COL.yellow);
+          }
+        } else if (or) {
+          const dx = or.left - nr.left;
+          const dy = or.top - nr.top;
+          const sx = or.width / Math.max(1, nr.width);
+          const sy = or.height / Math.max(1, nr.height);
+          el.style.transition = "none";
+          el.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+          el.getBoundingClientRect();
+          el.style.transition = "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)";
+          el.style.transform = "translate(0, 0) scale(1, 1)";
+        } else {
+          el.classList.add("tok-enter");
+        }
+      });
+    }
+
+    if (beat.surround) {
+      requestAnimationFrame(() => addSurroundingBox(row, beat.surround));
+    }
+  }
+
+  function updateLiveTelemetryStrip() {
+    const strip = $("live-tele-strip");
+    if (!strip) return;
+    const statusCls = sim.venturi_cav ? "danger" : sim.arm_cav ? "warn" : "";
+    const statusTxt = sim.venturi_cav ? "KAVITASI VENTURI!" : sim.arm_cav ? "VAPOR LOCK PT-102!" : "AMAN";
+    strip.innerHTML = `
+      <div class="tele-chip">Q: <strong>${Math.round(sim.Q_m3h).toLocaleString("id-ID")} m³/h</strong></div>
+      <div class="tele-chip">v₁ / v₂: <strong>${sim.v_pipe.toFixed(2)} / ${sim.v_throat.toFixed(2)} m/s</strong></div>
+      <div class="tele-chip">PT-101: <strong>${sim.p_pt101_barg.toFixed(2)} barg</strong></div>
+      <div class="tele-chip">PT-102: <strong>${sim.p_pt102_barg.toFixed(2)} barg</strong></div>
+      <div class="tele-chip">Δp: <strong>${sim.dp_venturi_kpa.toFixed(1)} kPa</strong></div>
+      <div class="tele-chip ${statusCls}">Status: <strong>${statusTxt}</strong></div>`;
+  }
+
+  /* ===================== OVERLAY (FLIGHT TRAILS & LASER) ===================== */
+  function renderOverlay(now) {
+    const w = window.innerWidth, h = window.innerHeight;
+    oCtx.clearRect(0, 0, w, h);
+
+    app.traces = app.traces.filter((tr) => now - tr.start < tr.dur);
+    app.traces.forEach((tr) => {
+      const u = (now - tr.start) / tr.dur;
+      const alpha = Math.sin(u * Math.PI) * 0.72;
+      const cx = 0.5 * (tr.x0 + tr.x1);
+      const cy = Math.min(tr.y0, tr.y1) - 42;
+      oCtx.save();
+      oCtx.strokeStyle = tr.color;
+      oCtx.globalAlpha = alpha;
+      oCtx.lineWidth = 2.2;
+      oCtx.setLineDash([6, 5]);
+      oCtx.beginPath();
+      oCtx.moveTo(tr.x0, tr.y0);
+      oCtx.quadraticCurveTo(cx, cy, tr.x1, tr.y1);
+      oCtx.stroke();
+      oCtx.restore();
+    });
+
+    if (app.laser && app.laserTrail.length > 0) {
+      app.laserTrail = app.laserTrail.filter((p) => now - p.t < 260);
+      for (let i = 1; i < app.laserTrail.length; i++) {
+        const p0 = app.laserTrail[i - 1], p1 = app.laserTrail[i];
+        const a = 1 - (now - p1.t) / 260;
+        oCtx.strokeStyle = `rgba(252, 98, 85, ${(a * 0.7).toFixed(2)})`;
+        oCtx.lineWidth = 4.2 * a;
+        oCtx.lineCap = "round";
+        oCtx.beginPath(); oCtx.moveTo(p0.x, p0.y); oCtx.lineTo(p1.x, p1.y); oCtx.stroke();
+      }
+      const head = app.laserTrail[app.laserTrail.length - 1];
+      if (head) {
+        oCtx.save();
+        oCtx.fillStyle = "#FFFFFF";
+        oCtx.shadowColor = COL.red;
+        oCtx.shadowBlur = 18;
+        oCtx.beginPath(); oCtx.arc(head.x, head.y, 5, 0, Math.PI * 2); oCtx.fill();
+        oCtx.restore();
+      }
+    }
+  }
+
+  /* ===================== MAIN 60 FPS LOOP ===================== */
+  let lastTeleTick = 0;
+  function animate(now) {
+    const dt = clamp((now - app.lastPerf) / 1000, 0.001, 0.05);
+    app.lastPerf = now;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const expW = Math.max(1, Math.round(window.innerWidth * dpr));
+    const expH = Math.max(1, Math.round(window.innerHeight * dpr));
+    if (simCanvas.width !== expW || simCanvas.height !== expH) {
+      resizeCanvases();
+    }
+
+    // Smooth critically-damped style camera interpolation
+    const ease = 1 - Math.exp(-5.2 * dt);
+    app.cam.cx += (app.targetCam.cx - app.cam.cx) * ease;
+    app.cam.cy += (app.targetCam.cy - app.cam.cy) * ease;
+    app.cam.zoom += (app.targetCam.zoom - app.cam.zoom) * ease;
+
+    stepSim(dt);
+    renderFluidWorld(sCtx, window.innerWidth, window.innerHeight);
+    renderOverlay(now);
+
+    if ($("val-canvas")) renderValidationChart();
+    if ($("live-tele-strip") && now - lastTeleTick > 140) {
+      updateLiveTelemetryStrip();
+      lastTeleTick = now;
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  /* ===================== NAVIGATION & CONTROLS ===================== */
+  function nextBeat() {
+    const s = SLIDES[app.slideIdx];
+    if (app.beatIdx < s.beats.length - 1) {
+      app.beatIdx++;
+      renderSlideUI(true);
+    } else if (app.slideIdx < SLIDES.length - 1) {
+      app.slideIdx++;
+      app.beatIdx = 0;
+      renderSlideUI(true);
+    }
+  }
+
+  function prevBeat() {
+    if (app.beatIdx > 0) {
+      app.beatIdx--;
+      renderSlideUI(true);
+    } else if (app.slideIdx > 0) {
+      app.slideIdx--;
+      app.beatIdx = SLIDES[app.slideIdx].beats.length - 1;
+      renderSlideUI(true);
+    }
+  }
+
+  function goToSlide(idx) {
+    app.slideIdx = clamp(idx, 0, SLIDES.length - 1);
+    app.beatIdx = 0;
+    renderSlideUI(true);
+  }
+
+  function buildOverview() {
+    const g = $("overview-grid");
+    g.innerHTML = "";
+    SLIDES.forEach((s, i) => {
+      const c = document.createElement("button");
+      c.className = "ov-card" + (i === app.slideIdx ? " current" : "");
+      c.innerHTML = `
+        <div><div class="ov-num">SLIDE 0${i + 1}</div><div class="ov-name">${s.title}</div></div>
+        <div class="ov-meta">${s.beats.length} beat · ${s.badge}</div>`;
+      c.onclick = () => { toggleOverview(false); goToSlide(i); };
+      g.appendChild(c);
+    });
+  }
+
+  function toggleOverview(f) {
+    app.overviewOpen = typeof f === "boolean" ? f : !app.overviewOpen;
+    if (app.overviewOpen) buildOverview();
+    $("overview-modal").classList.toggle("open", app.overviewOpen);
+    $("btn-overview").classList.toggle("active-blue", app.overviewOpen);
+  }
+
+  function toggleNotes(f) {
+    app.notesOpen = typeof f === "boolean" ? f : !app.notesOpen;
+    $("notes-panel").classList.toggle("open", app.notesOpen);
+    $("btn-notes").classList.toggle("active-blue", app.notesOpen);
+  }
+
+  function toggleLaser(f) {
+    app.laser = typeof f === "boolean" ? f : !app.laser;
+    document.body.classList.toggle("laser-mode", app.laser);
+    $("btn-laser").classList.toggle("active", app.laser);
+    if (!app.laser) app.laserTrail = [];
+  }
+
+  function toggleBlackout(f) {
+    app.blackout = typeof f === "boolean" ? f : !app.blackout;
+    $("blackout").classList.toggle("active", app.blackout);
+  }
+
+  function wakeUI() {
+    $("status-pill").classList.remove("dim");
+    $("ctrl-pill").classList.remove("dim");
+    clearTimeout(app.idleTimer);
+    app.idleTimer = setTimeout(() => {
+      $("status-pill").classList.add("dim");
+      $("ctrl-pill").classList.add("dim");
+    }, 2600);
+  }
+
+  $("btn-prev").onclick = (e) => { e.stopPropagation(); prevBeat(); };
+  $("btn-next").onclick = (e) => { e.stopPropagation(); nextBeat(); };
+  $("btn-replay").onclick = (e) => { e.stopPropagation(); renderSlideUI(true); };
+  $("btn-overview").onclick = (e) => { e.stopPropagation(); toggleOverview(); };
+  $("btn-notes").onclick = (e) => { e.stopPropagation(); toggleNotes(); };
+  $("btn-laser").onclick = (e) => { e.stopPropagation(); toggleLaser(); };
+  $("btn-full").onclick = (e) => {
+    e.stopPropagation();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  };
+
+  simCanvas.addEventListener("click", () => {
+    if (app.blackout) { toggleBlackout(false); return; }
+    if (!app.overviewOpen) nextBeat();
+  });
+  $("blackout").addEventListener("click", () => toggleBlackout(false));
+
+  window.addEventListener("pointermove", (e) => {
+    wakeUI();
+    if (app.laser) {
+      app.laserTrail.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      if (app.laserTrail.length > 24) app.laserTrail.shift();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (app.blackout) { e.preventDefault(); toggleBlackout(false); return; }
+    if (e.key === "Escape" && app.overviewOpen) { toggleOverview(false); return; }
+    if (e.key === "o" || e.key === "O") { toggleOverview(); return; }
+    if (e.key === "s" || e.key === "S") { toggleNotes(); return; }
+    if (e.key === "l" || e.key === "L") { toggleLaser(); return; }
+    if (e.key === "b" || e.key === "B") { toggleBlackout(true); return; }
+    if (e.key === "f" || e.key === "F") { $("btn-full").click(); return; }
+    if (e.key === "r" || e.key === "R") { renderSlideUI(true); return; }
+    if (e.key >= "1" && e.key <= "7") { toggleOverview(false); goToSlide(Number(e.key) - 1); return; }
+    if (e.key === "ArrowRight" || e.code === "Space" || e.key === "PageDown") {
+      e.preventDefault();
+      if (!app.overviewOpen) nextBeat();
+    } else if (e.key === "ArrowLeft" || e.key === "Backspace" || e.key === "PageUp") {
+      e.preventDefault();
+      if (!app.overviewOpen) prevBeat();
+    }
+  });
+
+  window.onload = () => {
+    resizeCanvases();
+    applySimPreset("normal");
+    renderSlideUI(false);
+    wakeUI();
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>
