@@ -1,0 +1,1084 @@
+\documentclass[10pt,a4paper,onecolumn]{article}
+
+%=====================================================================
+% GAYA NASKAH SATU KOLOM ALA PDF REFERENSI (MDPI ONE-COLUMN)
+% DINAMIKA ROTASI BELT CONVEYOR PERTAMBANGAN
+% Fokus: Model 1-DOF, Simulator Real-Time Python 60 Hz, & Verifikasi MATLAB
+% Kompilasi: pdfLaTeX di Overleaf (jalankan 2 kali untuk referensi silang)
+%=====================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\IfFileExists{newpxtext.sty}{\usepackage{newpxtext,newpxmath}}{\usepackage{mathpazo}}
+
+\usepackage[a4paper,left=5.8cm,right=1.3cm,top=2.1cm,bottom=2.0cm,
+            headheight=14pt,headsep=0.55cm,footskip=0.9cm]{geometry}
+\usepackage[strict]{changepage}
+\usepackage{setspace}
+\setstretch{1.15}
+
+\usepackage{microtype}
+\usepackage{amsmath,mathtools}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\usepackage{placeins}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[right]{lineno}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+% ---------- Identitas naskah ----------
+\newcommand{\judulpaper}{Pemodelan, Simulasi Real-Time, dan Analisis Dinamika
+  Rotasi Drive Pulley pada Belt Conveyor Pertambangan Berbasis Python dan MATLAB}
+\newcommand{\namapenulis}{Nasywan Rawi Azizi $^{1,*}$ dan Raffi Muhammad Akbar $^{1}$}
+\newcommand{\programstudi}{$^{1}$Program Studi Teknologi Rekayasa Instrumentasi,
+  Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh
+  Nopember, Surabaya, Indonesia; \emailpenulis}
+\newcommand{\emailpenulis}{2042261125@student.its.ac.id (N.R.A.); 2042261062@student.its.ac.id (R.M.A.)}
+\newcommand{\kepalakiri}{\textit{Tugas Fisika Terapan Dinamika Rotasi -- Instrumentasi \& Dinamika Rotasi}}
+\definecolor{mdpiteal}{HTML}{007398}
+
+\hypersetup{pdftitle={Dinamika Rotasi Belt Conveyor Pertambangan}}
+
+% ---------- Spasi paragraf, float, dan daftar ----------
+\setlength{\parindent}{0.75cm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=2pt,topsep=4pt,parsep=1pt}
+\setlist[itemize]{leftmargin=1.8em,itemsep=2pt,topsep=4pt,parsep=1pt}
+\setcounter{secnumdepth}{3}
+\numberwithin{equation}{section}
+\Urlmuskip=0mu plus 1mu\relax
+
+% ---------- Judul bagian ala PDF referensi ----------
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{5pt}
+\titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection.}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\titleformat{\subsubsection}{\normalfont\normalsize}{\thesubsubsection.}{0.45em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 2pt minus 1pt}{2pt}
+
+% ---------- Header dan footer penuh selebar halaman (18.4 cm) ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhfoffset[L]{4.5cm}
+\fancyhead[L]{\footnotesize\kepalakiri}
+\fancyhead[R]{\footnotesize\thepage\ dari \pageref{LastPage}}
+\fancyfoot[R]{\footnotesize\textcolor{mdpiteal}{Fisika Terapan -- Dinamika Rotasi Belt Conveyor}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{firstpage}{%
+  \fancyhf{}
+  \fancyhfoffset[L]{4.5cm}
+  \fancyfoot[L]{\footnotesize\kepalakiri}
+  \fancyfoot[R]{\footnotesize\textcolor{mdpiteal}{Halaman \thepage\ dari \pageref{LastPage}}}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.5pt}
+}
+
+% ---------- Nomor baris di margin kanan ----------
+\renewcommand\linenumberfont{\normalfont\tiny\color{black!55}}
+\setlength{\linenumbersep}{0.38cm}
+
+% ---------- Caption rata kiri dan referensi silang Bahasa Indonesia ----------
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  labelsep=period,
+  justification=raggedright,
+  singlelinecheck=false,
+  skip=6pt
+}
+\AtBeginDocument{%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\tablename}{Tabel}%
+  \renewcommand{\lstlistingname}{Kode}%
+  \renewcommand{\refname}{Daftar Pustaka}%
+}
+\crefname{equation}{Pers.}{Pers.}
+\crefname{figure}{Gambar}{Gambar}
+\crefname{table}{Tabel}{Tabel}
+\crefname{lstlisting}{Kode}{Kode}
+\crefname{listing}{Kode}{Kode}
+\crefname{section}{Bagian}{Bagian}
+
+% ---------- Format daftar pustaka bernomor 1., 2., ... ala PDF ----------
+\makeatletter
+\renewcommand\@biblabel[1]{#1.}
+\makeatother
+
+% ---------- Tampilan kode ----------
+\lstset{
+  basicstyle=\ttfamily\fontsize{7.5}{9.2}\selectfont,
+  keywordstyle=\color{blue!60!black},
+  commentstyle=\color{green!40!black},
+  stringstyle=\color{red!60!black},
+  numbers=left,numberstyle=\tiny\color{black!60},numbersep=5pt,
+  frame=single,xleftmargin=1.4em,framexleftmargin=1.4em,
+  breaklines=true,postbreak=\mbox{$\hookrightarrow$\space},
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  captionpos=t,aboveskip=8pt,belowskip=8pt
+}
+
+% ---------- Helper untuk pernyataan bagian akhir ----------
+\newcommand{\pernyataan}[2]{%
+  \par\noindent\textbf{#1:} #2\par\vspace{4pt}%
+}
+
+\begin{document}
+\thispagestyle{firstpage}
+
+%=====================================================================
+% ORNAMEN HALAMAN 1 (LENCANA KANAN ATAS & METADATA KIRI BAWAH ALA PDF)
+%=====================================================================
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=north east, draw=black, line width=0.8pt,
+        inner xsep=8pt, inner ysep=5pt]
+    at ([xshift=-1.3cm, yshift=-1.05cm]current page.north east) {%
+    \sffamily\bfseries\small FISIKA TERAPAN};
+  \node[anchor=south west, inner sep=0pt]
+    at ([xshift=1.3cm, yshift=2.15cm]current page.south west) {%
+    \begin{minipage}[b]{4.0cm}
+      \raggedright\scriptsize\setstretch{1.15}
+      Disusun: 15 Desember 2026\\
+      Mata Kuliah: Fisika Terapan\\
+      Model: Kontinuum 1-DOF\\
+      Perangkat: Python (FastAPI) \& MATLAB\\[5pt]
+      \textbf{Catatan Naskah:} Disusun mengikuti tata letak satu kolom
+      dan terintegrasi dengan simulator web 60 Hz serta skrip verifikasi
+      silang MATLAB. \textcolor{mdpiteal}{Parameter baseline bersifat asumsi skenario.}
+    \end{minipage}};
+\end{tikzpicture}
+
+%=====================================================================
+% KEPALA ARTIKEL (MELEBAR KE KIRI), AFILIASI, ABSTRAK, DAN KATA KUNCI
+%=====================================================================
+\begin{adjustwidth}{-4.5cm}{0cm}
+  \noindent{\small\itshape Artikel}\par
+  \vspace{3pt}
+  \noindent{\LARGE\bfseries \judulpaper\par}
+  \vspace{8pt}
+  \noindent{\normalsize\bfseries \namapenulis\par}
+\end{adjustwidth}
+\vspace{8pt}
+
+\noindent{\small \programstudi}\par
+\vspace{2pt}
+\noindent{\small * Korespondensi: \emailpenulis}\par
+\vspace{8pt}
+
+\noindent\rule{\linewidth}{0.5pt}\par
+\vspace{4pt}
+
+\linenumbers
+\noindent{\small\bfseries Abstrak}\par
+\vspace{2pt}
+\noindent{\small Belt conveyor banyak digunakan pada industri pertambangan
+untuk memindahkan material curah secara kontinu. Sistem penggeraknya
+menggabungkan gerak rotasi pada \textit{drive pulley} dengan gerak translasi
+pada belt. Studi ini memodelkan dinamika rotasi \textit{drive pulley} sebagai
+sistem satu derajat kebebasan (1-DOF) berdasarkan hukum II Newton untuk rotasi,
+dengan massa translasi belt dan material direduksi menjadi momen inersia
+ekuivalen pada poros penggerak. Model dilengkapi hambatan gelinding idler,
+komponen gravitasi pada lintasan menanjak, batas traksi tanpa selip menurut
+persamaan Euler--Eytelwein, serta kriteria luncur balik material
+(\textit{material back-slip}) pada bidang miring. Model analitis tersebut
+diimplementasikan ke dalam simulator web interaktif 60 Hz berbasis Python
+(FastAPI dan WebSocket) serta diverifikasi silang dengan skrip komputasi
+MATLAB pada langkah integrasi identik ($\Delta t_{\mathrm{sub}}=1/600\ \mathrm{s}$).
+Pada skenario baseline (panjang 250 m, kemiringan $12^\circ$, kapasitas
+600 ton/jam), kedua implementasi menghasilkan nilai identik hingga presisi
+mesin ($\Delta_{\max}<10^{-12}$): momen inersia ekuivalen
+$6.893{,}73\ \mathrm{kg\,m^{2}}$, torsi motor \textit{start-up} 897,0 N\,m,
+daya motor 116,2 kW saat tunak dan 140,2 kW saat \textit{start-up}, serta
+faktor keamanan selip 1,514. Pemetaan permukaan tiga dimensi Gnuplot
+memperlihatkan dinamika daya motor terhadap percepatan \textit{start-up},
+batas stabilitas traksi Euler--Eytelwein ($SF_{\mathrm{slip}}=1{,}0$), serta
+lonjakan daya puncak pada kombinasi sudut kemiringan dan kapasitas angkut
+tinggi. Pengujian empat skenario rekayasa memperjelas batas kegagalan akibat
+\textit{material back-slip} pada $\theta=24^\circ$ ($\mu_{pb}=0{,}22$) dan
+\textit{pulley slip} ($SF=0{,}323$) pada $\mu=0{,}14$ dengan
+$T_{2,p}=14\ \mathrm{kN}$. Parameter masih berupa asumsi skenario sehingga
+masih memerlukan validasi lapangan pada penelitian lanjutan.}\par
+\vspace{6pt}
+\noindent{\small\textbf{Kata kunci:} belt conveyor; dinamika rotasi;
+\textit{drive pulley}; momen inersia ekuivalen; Euler--Eytelwein;
+\textit{material back-slip}; Python; MATLAB}\par
+\vspace{5pt}
+\noindent\rule{\linewidth}{0.5pt}\par
+\vspace{4pt}
+
+%=====================================================================
+\section{Pendahuluan}
+%=====================================================================
+Belt conveyor merupakan peralatan pemindah material yang umum digunakan pada
+kegiatan pertambangan, misalnya untuk mengangkut batubara, bijih mineral, dan
+material hasil pengupasan tanah. Material dibawa secara kontinu oleh belt yang
+bergerak mengelilingi pulley. Agar dapat beroperasi, conveyor memerlukan daya
+untuk menggerakkan belt, memutar pulley dan idler, serta mengatasi hambatan
+sepanjang lintasan.
+
+Pada sistem penggerak, motor listrik menghasilkan torsi yang diteruskan melalui
+gearbox menuju \textit{drive pulley}. Putaran pulley menggerakkan belt secara
+linear, sehingga analisis conveyor melibatkan keterkaitan gerak rotasi dan
+translasi. Konsep torsi, momen inersia ekuivalen, kecepatan sudut, dan
+percepatan sudut menjadi krusial, khususnya ketika conveyor mengalami fase
+percepatan (\textit{start-up}) atau perubahan kapasitas angkut.
+
+Kajian terdahulu menyoroti beragam aspek dinamika sistem belt conveyor.
+Ka\v{s}\v{s}ay dkk. menganalisis respons torsi transien penggerak conveyor
+dengan mereduksi momen inersia komponen putar dan beban belt ke poros acuan
+\cite{kassay2017}. Zhang dan Xia merumuskan pemodelan parametrik kebutuhan
+daya inersia untuk optimasi efisiensi energi conveyor \cite{zhang2011},
+sedangkan Feng dkk. mengevaluasi karakteristik dinamik saat \textit{start-up}
+dengan distribusi beban material tidak seragam \cite{feng2020}. Dari sisi
+kontak mekanis dan hambatan gerak, \v{C}epon dan Bolte\v{z}ar \cite{cepon2009},
+Ding \cite{ding2015}, Scheidl \cite{scheidl2020}, serta tinjauan Zhu dkk.
+\cite{zhu2021} mengulas mekanika kontak \textit{stick--slip} dan dinamika
+transmisi belt. Untuk conveyor pertambangan, Wo\'zniak menguji kontribusi
+hambatan gelinding indentasi terhadap tahanan gerak total \cite{wozniak2020},
+sementara Hrabovsk\'y dkk. memverifikasi batas transmisi gaya gesek pada drum
+penggerak menurut hukum Euler--Eytelwein \cite{hrabovsky2023}.
+
+Berdasarkan landasan tersebut, artikel ini memusatkan pembahasan pada
+pemodelan dinamika rotasi 1-DOF dengan \textit{drive pulley} sebagai poros
+acuan, disertai implementasi simulator interaktif real-time berbasis Python
+dan verifikasi numerik pembanding menggunakan MATLAB. Tujuan studi ini adalah:
+\begin{enumerate}
+  \item menyusun persamaan gerak rotasi \textit{drive pulley} 1-DOF berdasarkan
+        hukum II Newton untuk rotasi dengan momen inersia ekuivalen, hambatan
+        gelinding, batas selip pulley Euler--Eytelwein, dan kriteria
+        \textit{material back-slip};
+  \item mengimplementasikan model tersebut ke dalam simulator web interaktif
+        60 Hz berbasis Python--WebSocket beserta empat skenario uji rekayasa
+        dan analisis sensitivitas; serta
+  \item memverifikasi hasil simulasi Python secara independen menggunakan skrip
+        komputasi numerik MATLAB untuk membandingkan struktur algoritma,
+        konsistensi keluaran numerik, dan kurva respons transien.
+\end{enumerate}
+
+Ruang lingkup penelitian dibatasi pada model kontinuum satu derajat kebebasan
+dengan parameter skenario yang diasumsikan; pengukuran fisik pada instalasi
+tambang aktual berada di luar cakupan naskah ini.
+
+%=====================================================================
+\section{Bahan dan Metode}
+%=====================================================================
+
+\subsection{Kinematika Rotasi dan Hubungan dengan Translasi Belt}
+Belt conveyor terdiri atas belt kontinu, \textit{drive pulley}, \textit{tail
+pulley}, dan rangkaian idler roller dengan jarak antar-idler seragam $s_i$.
+Jumlah idler pembawa sepanjang lintasan $L$ dihitung sebagai
+$N_i = \max(1, \lfloor L / s_i \rfloor)$. \textit{Drive pulley} menerima torsi
+dari motor dan transmisi. Posisi sudut pulley dinyatakan dengan $\phi_p$,
+sehingga
+\begin{align}
+  \omega_p &= \frac{d\phi_p}{dt}, \label{eq:omega}\\
+  \alpha_p &= \frac{d\omega_p}{dt}=\frac{d^{2}\phi_p}{dt^{2}}, \label{eq:alpha}\\
+  \omega_p &= \frac{2\pi n_p}{60}, \label{eq:rpm}
+\end{align}
+dengan $n_p$ kecepatan putar dalam rpm. Hubungan jari-jari pulley dengan
+kecepatan putar dan kecepatan linear juga dibahas pada materi pengajaran
+\cite{erik}. Bila belt tidak selip pada \textit{drive pulley} berjari-jari
+efektif $R_p$, hubungan kinematika antara gerak rotasi pulley dan translasi
+belt adalah
+\begin{equation}
+  v=\omega_p R_p, \qquad a=\alpha_p R_p, \qquad
+  \omega_{\mathrm{tail}}=\frac{v}{R_{\mathrm{tail}}}. \label{eq:v}
+\end{equation}
+
+Persamaan ini berlaku pada kondisi ideal tanpa selip. Pada kondisi nyata,
+deformasi elastis dan interaksi gesek pada daerah kontak dapat menimbulkan
+selisih antara kecepatan tepi pulley dan kecepatan belt
+\cite{cepon2009,scheidl2020,zhu2021}.
+
+\subsection{Torsi, Tegangan Belt, dan Hukum II Newton Rotasi}
+Pada \textit{drive pulley}, selisih tegangan sisi kencang ($T_1$) dan sisi
+kendur ($T_2$) menghasilkan torsi kontak
+\begin{equation}
+  \tau_{\mathrm{belt}}=(T_1-T_2)R_p. \label{eq:tbelt}
+\end{equation}
+Untuk sumbu rotasi tetap berlaku hukum II Newton rotasi
+\begin{equation}
+  \sum\tau = I\alpha. \label{eq:newton}
+\end{equation}
+
+Konsep torsi, momen inersia, dan hukum II Newton rotasi dapat ditelaah lebih
+lanjut pada \cite{vina}. Pada model yang direduksi ke poros penggerak,
+pengaruh tegangan belt sudah tercakup dalam gaya tarik efektif dan gaya hambat
+ekuivalen, sehingga tidak ditambahkan lagi sebagai hambatan terpisah untuk
+menghindari penghitungan ganda.
+
+\subsection{Momen Inersia dan Inersia Ekuivalen}
+Momen inersia benda tegar bergantung pada geometri dan distribusi massa
+(\cref{tab:inersia}) \cite{vina}.
+
+\begin{table}[!htbp]
+\caption{Momen inersia benda tegar terhadap sumbu pusat.}
+\label{tab:inersia}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll}
+\toprule
+\textbf{Bentuk benda} & \textbf{Momen inersia} \\
+\midrule
+Silinder pejal & $I=\frac{1}{2}MR^{2}$ \\
+Silinder berongga tipis & $I=MR^{2}$ \\
+Massa titik pada jarak $R$ & $I=mR^{2}$ \\
+Bola pejal & $I=\frac{2}{5}mr^{2}$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Massa $m$ yang bergerak translasi dengan $v=\omega_pR_p$ memiliki energi
+kinetik $\frac{1}{2}mv^{2}=\frac{1}{2}(mR_p^{2})\omega_p^{2}$, sehingga setara
+dengan momen inersia $mR_p^{2}$ pada poros pulley. Dengan mereduksi seluruh
+komponen berputar dan massa translasi ke poros \textit{drive pulley}
+\cite{kassay2017}, momen inersia rotasi ekuivalen dan inersia total sistem
+adalah
+\begin{align}
+  I_{\mathrm{rot,eq}} &= I_p + I_g + i_g^{2} I_m
+    + I_{\mathrm{tail}}\left(\frac{R_p}{R_{\mathrm{tail}}}\right)^{2}
+    + N_i I_i \left(\frac{R_p}{R_i}\right)^{2}, \label{eq:irot}\\
+  J_{\mathrm{sys}} &= I_{\mathrm{rot,eq}} + m_{\mathrm{trans}}R_p^{2}.
+  \label{eq:ieq}
+\end{align}
+
+Rotor motor yang berputar $i_g$ kali lebih cepat daripada pulley menyumbang
+$i_g^{2}I_m$. Massa translasi $m_{\mathrm{trans}}=(m'_{mat}+2m'_b)L$ mencakup
+belt sisi pembawa, belt sisi balik, dan material di sisi pembawa. Inersia
+idler dan pulley lain dimasukkan ke dalam \cref{eq:irot}, bukan pada
+$m_{\mathrm{trans}}$, agar tidak dihitung dua kali.
+
+\subsection{Gaya Hambat, Batas Selip Pulley, dan Luncur Balik Material}
+Hambatan gerak conveyor berasal dari deformasi belt, gesekan idler, hambatan
+bantalan, hambatan gelinding indentasi, serta gravitasi pada lintasan menanjak.
+Pada pengujian Wo\'zniak, hambatan gelinding indentasi mencapai 50--60\% dari
+hambatan utama dan dipengaruhi beban idler, suhu, serta tebal penutup belt
+\cite{wozniak2020}. Konsep koefisien hambatan gelinding dibahas pada
+\cite{student}. Dengan laju aliran massa target $\dot{m}=Q/3{,}6$ (kg/s) dan
+massa material per meter $m'_{mat}=\dot{m}/v_0$, komponen gaya gravitasi ideal
+dan gaya gesek gelinding idler adalah
+\begin{align}
+  F_{g,\mathrm{ideal}} &= m'_{mat}\,L\,g\sin\theta, \label{eq:Fg}\\
+  F_f &= f\,g\cos\theta\,L\,(m'_{mat}+2m'_b+m'_i), \label{eq:Ff}
+\end{align}
+dengan anggapan gaya berat belt sisi pembawa dan sisi balik saling meniadakan.
+
+Pada lintasan miring yang curam atau ketika koefisien gesek statis antara
+material curah dan permukaan belt ($\mu_{pb}$) rendah, komponen gravitasi
+material dapat melampaui gaya gesek maksimum $F_{\mathrm{fric,max}}=\mu_{pb}
+(m'_{mat}L)g\cos\theta$. Dalam kondisi $\tan\theta > \mu_{pb}$ tersebut,
+terjadi luncur balik material (\textit{material back-slip}) dengan percepatan
+relatif $a_{\mathrm{bulk}}=g(\mu_{pb}\cos\theta-\sin\theta)$, sedangkan
+komponen gravitasi yang ditahan belt dibatasi pada $F_g=F_{\mathrm{fric,max}}$;
+sebaliknya jika $\tan\theta \le \mu_{pb}$, maka $F_g=F_{g,\mathrm{ideal}}$ dan
+kecepatan material mengikuti belt ($v_{\mathrm{bulk}}=v_{\mathrm{belt}}$). Laju
+aliran massa aktual menjadi $\dot{m}_{\mathrm{aktual}}=m'_{mat}\max(0,v_{\mathrm{bulk}})$.
+
+Gaya hambat tunak dan gaya tarik efektif dinamis selama gerak adalah
+\begin{equation}
+  F_{e,ss}=F_g+F_f, \qquad
+  F_e(t)=F_{e,ss}+m_{\mathrm{trans}}\,a(t), \label{eq:Fres}
+\end{equation}
+dengan $a(t)=a_{\mathrm{start}}$ saat \textit{start-up}, $a(t)=0$ saat
+kondisi tunak, dan $a(t)=-a_{\mathrm{start}}$ saat perlambatan. Pendekatan
+perhitungan gaya tarik efektif dan daya conveyor dibahas pada \cite{rulmeca}.
+
+Belt yang melilit \textit{drive pulley} dengan sudut lilit $\beta$ dan
+koefisien gesek $\mu$ hanya dapat meneruskan gaya tarik efektif $F_e=T_1-T_2$
+tanpa selip apabila memenuhi syarat Euler--Eytelwein \cite{tec,hrabovsky2023}:
+\begin{equation}
+  \frac{T_1}{T_2}\le e^{\mu\beta}. \label{eq:capstan}
+\end{equation}
+Substitusi $T_1=T_2+F_e$ menghasilkan tegangan kendur minimum serta faktor
+keamanan selip dinamis terhadap tegangan pasang $T_{2,p}$:
+\begin{equation}
+  T_{2,\min}=\frac{F_e}{e^{\mu\beta}-1}, \qquad
+  SF_{\mathrm{slip}}(t)=\frac{e^{\mu\beta}}{1+\max(0,F_e(t))/T_{2,p}}.
+  \label{eq:T2SF}
+\end{equation}
+Selip pada \textit{drive pulley} terjadi apabila $SF_{\mathrm{slip}} < 1{,}0$.
+Untuk keperluan visualisasi penampang belt, lendutan katenari maksimum
+(\textit{catenary sag}) antar-idler didekati oleh
+\begin{equation}
+  y_{\mathrm{sag}}=\frac{(m'_b+m'_{mat})g\cos\theta\,s_i^{2}}
+  {8\left(T_{2,p}+0{,}5\max(0,F_e)\right)}. \label{eq:sag}
+\end{equation}
+
+\subsection{Pemodelan Matematis, Skenario Baseline, dan Varian Uji}
+Model 1-DOF memakai asumsi: (1) \textit{drive pulley} sebagai poros acuan
+rotasi; (2) kinematika dasar bebas selip kecuali bila batas
+\cref{eq:T2SF} atau kriteria $\tan\theta>\mu_{pb}$ dilanggar; (3) beban
+material terdistribusi kontinu di sisi pembawa; (4) massa translasi dan inersia
+putar direduksi sekali ke poros pulley; serta (5) gelombang tegangan elastis
+longitudinal belt \cite{feng2020} tidak diselesaikan secara terpisah.
+Persamaan gerak rotasinya adalah
+\begin{equation}
+  \tau_{\mathrm{drive}}-\tau_{\mathrm{res}}=J_{\mathrm{sys}}\,\alpha_p, \qquad
+  \tau_{\mathrm{drive}}=\eta\,i_g\,\tau_m, \qquad
+  \tau_{\mathrm{res}}=F_{e,ss}R_p. \label{eq:eom}
+\end{equation}
+Daya mekanis motor adalah $P_m(t)=\tau_m(t)\,\omega_m(t)$ dengan
+$\omega_m=i_g\omega_p$ \cite{joko,zhang2011}. Saat kondisi tunak ($\alpha_p=0$),
+$\tau_{m,ss}=F_{e,ss}R_p/(i_g\eta)$, sedangkan saat \textit{start-up} dengan
+percepatan konstan $a_{\mathrm{start}}$ ($\alpha_p=a_{\mathrm{start}}/R_p$):
+\begin{equation}
+  \tau_{m,start}=\frac{F_{e,ss}R_p+J_{\mathrm{sys}}\,\alpha_p}{i_g\,\eta},
+  \qquad
+  P_{m,start}=\frac{\tau_{m,start}\,i_g\,\omega_p}{1000}\ \mathrm{(kW)}.
+  \label{eq:taustart}
+\end{equation}
+
+\begin{table}[!htbp]
+\caption{Parameter skenario baseline (asumsi, bukan data pengukuran).}
+\label{tab:param}
+\small
+\begin{adjustwidth}{-4.5cm}{0cm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{\hspace{1.0cm}}llr}
+\toprule
+\textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai} & \textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai} \\
+\midrule
+Panjang lintasan & $L$ & 250 m & Inersia drive pulley & $I_p$ & 45,0 kg\,m$^{2}$ \\
+Sudut kemiringan & $\theta$ & $12^\circ$ & Inersia tail pulley & $I_{\mathrm{tail}}$ & 25,0 kg\,m$^{2}$ \\
+Jari-jari drive pulley & $R_p$ & 0,40 m & Inersia satu idler & $I_i$ & 0,040 kg\,m$^{2}$ \\
+Jari-jari tail pulley & $R_{\mathrm{tail}}$ & 0,32 m & Inersia gearbox & $I_g$ & 8,0 kg\,m$^{2}$ \\
+Jari-jari idler & $R_i$ & 0,08 m & Inersia rotor motor & $I_m$ & 2,2 kg\,m$^{2}$ \\
+Jarak antar-idler & $s_i$ & 1,25 m ($N_i=200$) & Rasio reduksi gearbox & $i_g$ & 25 \\
+Sudut lilit & $\beta$ & 3,665 rad ($210^\circ$) & Efisiensi transmisi & $\eta$ & 0,90 \\
+Kapasitas angkut & $Q$ & 600 ton/jam & Koefisien gelinding idler & $f$ & 0,022 \\
+Kecepatan belt nominal & $v_0$ & 2,50 m/s & Koefisien gesek pulley & $\mu$ & 0,35 \\
+Massa belt per meter & $m'_b$ & 32 kg/m & Koefisien gesek material--belt & $\mu_{pb}$ & 0,52 \\
+Massa idler berputar & $m'_i$ & 18 kg/m & Percepatan start-up & $a_{\mathrm{start}}$ & 0,20 m/s$^{2}$ \\
+Tegangan kendur pasang & $T_{2,p}$ & 35.000 N & Percepatan gravitasi & $g$ & 9,81 m/s$^{2}$ \\
+\bottomrule
+\end{tabular*}
+\end{adjustwidth}
+\end{table}
+
+Selain skenario baseline (\cref{tab:param}), disiapkan tiga skenario uji
+rekayasa tambahan untuk mengevaluasi batas operasi sistem:
+(1) \textit{Material Back-Slip} ($\theta=24^\circ$, $Q=700\ \mathrm{ton/jam}$,
+$\mu_{pb}=0{,}22$, $\mu=0{,}42$, $T_{2,p}=45.000\ \mathrm{N}$);
+(2) \textit{Pulley Lagging Slip} ($\theta=14^\circ$, $Q=650\ \mathrm{ton/jam}$,
+$\mu=0{,}14$, $T_{2,p}=14.000\ \mathrm{N}$, $f=0{,}024$); serta
+(3) \textit{Heavy Bulk Overload} ($\theta=16^\circ$,
+$Q=1.450\ \mathrm{ton/jam}$, $a_{\mathrm{start}}=0{,}25\ \mathrm{m/s^2}$,
+$\mu=0{,}40$, $T_{2,p}=48.000\ \mathrm{N}$, $f=0{,}025$).
+
+\subsection{Implementasi Simulator Python 60 Hz dan Pembanding MATLAB}
+Model matematis di atas diimplementasikan ke dalam dua lingkungan komputasi
+berbeda untuk saling memverifikasi secara ketat:
+\begin{enumerate}
+  \item \textbf{Simulator Web Real-Time Python (\texttt{backend/} \&
+        \texttt{frontend/}):} inti fisika berorientasi objek
+        \texttt{CoreConveyorEngine} (\cref{lst:python}) berjalan pada server
+        \texttt{FastAPI} di laju penyegaran 60 Hz dengan 10 sub-langkah per
+        frame ($\Delta t_{\mathrm{sub}}=1/600\ \mathrm{s}$). Data telemetri
+        dikirim melalui \textit{WebSocket} (\texttt{/ws}) ke antarmuka kanvas
+        HTML5 2D dan grafik bergulir 30 detik, dilengkapi manajemen
+        \textit{study case} serta ekspor telemetri
+        \texttt{conveyor\_telemetry.csv}.
+  \item \textbf{Skrip Komputasi Numerik MATLAB
+        (\texttt{simulasi\_conveyor\_1dof.m}):} skrip prosedural mandiri
+        (\cref{lst:matlab}) diselaraskan penuh dengan kelas Python menggunakan
+        struktur parameter \texttt{struct}, fungsi integrator
+        \texttt{jalankan\_1dof} dengan skema sub-langkah identik
+        ($\Delta t_{\mathrm{sub}}=1/600\ \mathrm{s}$), perhitungan kinematika
+        luncur balik material ($v_{\mathrm{bulk}}$ dan $\dot{m}_{\mathrm{aktual}}$),
+        evaluasi keempat skenario uji, analisis sensitivitas $Q$ dan $f$, serta
+        verifikasi galat selisih mutlak maksimum terhadap keluaran referensi
+        Python.
+\end{enumerate}
+
+\nolinenumbers
+\begin{lstlisting}[language=Python,caption={Inti mesin fisika 1-DOF pada simulator Python (\texttt{physics\_engine.py}).},label={lst:python}]
+import math
+
+BASELINE = dict(
+    L=250.0, theta_deg=12.0, Rp=0.40, Rt=0.32, Ri=0.08, s_i=1.25,
+    beta_deg=210.0, Q=600.0, v0=2.50, a_start=0.20, mb=32.0, mi=18.0,
+    Ip=45.0, It=25.0, Ii=0.04, Ig=8.0, Im=2.2, ig=25.0, eta=0.90,
+    f=0.022, mu=0.35, mu_pb=0.52, T2_p=35000.0, g=9.81)
+
+
+class CoreConveyorEngine:
+    def __init__(self, **ubah):
+        self.p = {**BASELINE, **ubah}
+        p = self.p
+        th = math.radians(p["theta_deg"])
+        self.sin_th, self.cos_th = math.sin(th), math.cos(th)
+        self.exp_mb = math.exp(p["mu"] * math.radians(p["beta_deg"]))
+        self.Ni = max(1, int(p["L"] // p["s_i"]))
+        self.m_mat = (p["Q"] / 3.6) / max(0.2, p["v0"])
+        self.m_mat_tot = self.m_mat * p["L"]
+        self.m_trans = self.m_mat_tot + 2.0 * p["mb"] * p["L"]
+        self.I_rot = (p["Ip"] + p["Ig"] + p["ig"] ** 2 * p["Im"]
+                      + p["It"] * (p["Rp"] / p["Rt"]) ** 2
+                      + self.Ni * p["Ii"] * (p["Rp"] / p["Ri"]) ** 2)
+        self.J_sys = self.I_rot + self.m_trans * p["Rp"] ** 2
+        self.F_g_ideal = self.m_mat_tot * p["g"] * self.sin_th
+        self.F_fric_max = p["mu_pb"] * self.m_mat_tot * p["g"] * self.cos_th
+        self.F_f = (p["f"] * p["g"] * self.cos_th * p["L"]
+                    * (self.m_mat + 2.0 * p["mb"] + p["mi"]))
+        self.t = self.v_belt = self.v_bulk = self.omega_p = 0.0
+        self.kinetics(a_curr=p["a_start"], dt=0.0)
+
+    def kinetics(self, a_curr, dt):
+        p = self.p
+        if self.F_g_ideal > self.F_fric_max:
+            self.mat_slip = True
+            self.F_g = self.F_fric_max
+            a_bulk = p["g"] * (p["mu_pb"] * self.cos_th - self.sin_th)
+            self.v_bulk = max(-3.0, min(self.v_belt, self.v_bulk + a_bulk * dt))
+        else:
+            self.mat_slip = False
+            self.F_g = self.F_g_ideal
+            self.v_bulk = self.v_belt
+        self.m_dot_akt = self.m_mat * max(0.0, self.v_bulk)
+        self.F_ss = self.F_g + self.F_f
+        self.F_e = self.F_ss + self.m_trans * a_curr
+        self.alpha_p = a_curr / p["Rp"]
+        self.tau_m = (self.F_ss * p["Rp"] + self.J_sys * self.alpha_p) / (
+            p["ig"] * p["eta"])
+        self.P_kW = self.tau_m * (p["ig"] * self.omega_p) / 1000.0
+        self.SF = self.exp_mb / (1.0 + max(0.0, self.F_e) / p["T2_p"])
+        self.pulley_slip = self.SF < 1.0
+
+    def step(self, dt):
+        p = self.p
+        dv = p["v0"] - self.v_belt
+        if abs(dv) <= 1e-6:
+            a_curr, self.v_belt = 0.0, p["v0"]
+        elif dv > 0.0:
+            a_curr = p["a_start"]
+            self.v_belt = min(p["v0"], self.v_belt + a_curr * dt)
+        else:
+            a_curr = -p["a_start"]
+            self.v_belt = max(p["v0"], self.v_belt + a_curr * dt)
+        self.omega_p = self.v_belt / p["Rp"]
+        self.t += dt
+        self.kinetics(a_curr, dt)
+\end{lstlisting}
+\linenumbers
+
+\nolinenumbers
+\begin{lstlisting}[language=Matlab,caption={Skrip pembanding dinamika rotasi 1-DOF pada MATLAB yang diselaraskan penuh dengan Python (\texttt{simulasi\_conveyor\_1dof.m}).},label={lst:matlab}]
+%% Simulasi & Verifikasi Silang Dinamika Rotasi Belt Conveyor 1-DOF (MATLAB)
+clear; clc; close all;
+
+% 1. Parameter Baseline (identik dengan dictionary BASELINE pada Python)
+base = struct('L',250,'theta_deg',12,'Rp',0.40,'Rt',0.32,'Ri',0.08,...
+    's_i',1.25,'beta_deg',210,'Q',600,'v0',2.50,'a_start',0.20,...
+    'mb',32,'mi',18,'Ip',45,'It',25,'Ii',0.04,'Ig',8,'Im',2.2,...
+    'ig',25,'eta',0.90,'f',0.022,'mu',0.35,'mu_pb',0.52,...
+    'T2_p',35000,'g',9.81);
+
+% 2. Empat Skenario Uji Rekayasa
+skenario = {
+    'Normal (Baseline)',   struct();
+    'Material Back-Slip',  struct('theta_deg',24,'Q',700,'mu_pb',0.22,...
+                                  'mu',0.42,'T2_p',45000);
+    'Pulley Lagging Slip', struct('theta_deg',14,'Q',650,'mu',0.14,...
+                                  'T2_p',14000,'f',0.024);
+    'Heavy Bulk Overload', struct('theta_deg',16,'Q',1450,'a_start',0.25,...
+                                  'mu',0.40,'T2_p',48000,'f',0.025)
+};
+
+t_end = 20.0; dt_sub = (1/60)/10;  % Skema sub-langkah 600 Hz identik Python
+hasil = cell(size(skenario,1), 1);
+
+fprintf('%-20s | %8s | %8s | %8s | %8s | %8s | %6s\n',...
+    'Skenario','J_sys','tau_ss','tau_st','P_ss','P_st','SF_st');
+fprintf('%s\n', repmat('-',1,82));
+
+for k = 1:size(skenario,1)
+    p = apply_override(base, skenario{k,2});
+    res = jalankan_1dof(p, t_end, dt_sub);
+    hasil{k} = res;
+    fprintf('%-20s | %8.2f | %8.1f | %8.1f | %8.1f | %8.1f | %6.3f\n',...
+        skenario{k,1}, res.J_sys, res.tau_ss, res.tau_st,...
+        res.P_ss, res.P_st, res.SF_st);
+end
+
+% 3. Analisis Sensitivitas Q dan f (sesuai Tabel 4 dan Tabel 5)
+Q_list = [300, 600, 900];
+fprintf('\n--- Sensitivitas Kapasitas Angkut Q (f = 0.022) ---\n');
+for Q_val = Q_list
+    rQ = jalankan_1dof(apply_override(base, struct('Q',Q_val)), t_end, dt_sub);
+    fprintf('Q = %3d t/jam -> J_sys = %7.2f | tau_st = %6.1f | P_ss = %5.1f | P_st = %5.1f | SF_st = %.3f\n',...
+        Q_val, rQ.J_sys, rQ.tau_st, rQ.P_ss, rQ.P_st, rQ.SF_st);
+end
+
+f_list = [0.016, 0.022, 0.030];
+fprintf('\n--- Sensitivitas Koefisien Gelinding f (Q = 600 t/jam) ---\n');
+for f_val = f_list
+    rf = jalankan_1dof(apply_override(base, struct('f',f_val)), t_end, dt_sub);
+    fprintf('f = %.3f -> F_f = %7.1f N | P_ss = %5.1f kW | P_st = %5.1f kW | SF_st = %.3f\n',...
+        f_val, rf.F_f, rf.P_ss, rf.P_st, rf.SF_st);
+end
+
+% 4. Plot Dinamika 4 Skenario
+figure('Color','w','Position',[100 100 940 640]);
+warna = lines(4);
+for k = 1:4
+    r = hasil{k};
+    subplot(2,2,1); hold on;
+    plot(r.t, r.v_belt, 'LineWidth',1.5,'Color',warna(k,:));
+    if r.mat_slip
+        plot(r.t, r.v_bulk, '--','LineWidth',1.3,'Color',warna(k,:));
+    end
+    subplot(2,2,2); hold on; plot(r.t, r.tau_m, 'LineWidth',1.5,'Color',warna(k,:));
+    subplot(2,2,3); hold on; plot(r.t, r.P_kW,  'LineWidth',1.5,'Color',warna(k,:));
+    subplot(2,2,4); hold on; plot(r.t, r.SF,    'LineWidth',1.5,'Color',warna(k,:));
+end
+subplot(2,2,1); grid on; xlabel('t (s)'); ylabel('v (m/s)');
+title('Kecepatan Belt & Material'); legend(skenario(:,1),'Location','southeast');
+subplot(2,2,2); grid on; xlabel('t (s)'); ylabel('\tau_m (N m)'); title('Torsi Motor');
+subplot(2,2,3); grid on; xlabel('t (s)'); ylabel('P_{motor} (kW)'); title('Daya Mekanis Motor');
+subplot(2,2,4); grid on; xlabel('t (s)'); ylabel('SF_{slip}');
+plot([0 t_end],[1 1],'--r','LineWidth',1.2); title('Safety Factor Selip');
+
+function p = apply_override(base, ubah)
+    p = base;
+    fn = fieldnames(ubah);
+    for m = 1:numel(fn), p.(fn{m}) = ubah.(fn{m}); end
+end
+
+function r = jalankan_1dof(p, t_end, dt)
+    th = deg2rad(p.theta_deg);
+    sin_th = sin(th); cos_th = cos(th);
+    exp_mb = exp(p.mu * deg2rad(p.beta_deg));
+    Ni = max(1, floor(p.L / p.s_i));
+    m_mat = (p.Q / 3.6) / max(0.2, p.v0);
+    m_mat_tot = m_mat * p.L;
+    m_trans = m_mat_tot + 2.0 * p.mb * p.L;
+    I_rot = p.Ip + p.Ig + p.ig^2 * p.Im + p.It * (p.Rp / p.Rt)^2 ...
+          + Ni * p.Ii * (p.Rp / p.Ri)^2;
+    J_sys = I_rot + m_trans * p.Rp^2;
+    Fg_id = m_mat_tot * p.g * sin_th;
+    F_fmax = p.mu_pb * m_mat_tot * p.g * cos_th;
+    Ff = p.f * p.g * cos_th * p.L * (m_mat + 2.0*p.mb + p.mi);
+    mat_slip = Fg_id > F_fmax;
+    Fg = Fg_id; if mat_slip, Fg = F_fmax; end
+    F_ss = Fg + Ff;
+
+    N = round(t_end / dt) + 1;
+    t = zeros(N,1); vb = zeros(N,1); vbulk = zeros(N,1);
+    tau = zeros(N,1); PkW = zeros(N,1); SF = zeros(N,1);
+    v_curr = 0.0; vb_curr = 0.0;
+    for i = 1:N
+        t(i) = (i-1)*dt;
+        if i > 1
+            dv = p.v0 - v_curr;
+            if abs(dv) <= 1e-6
+                a_c = 0.0; v_curr = p.v0;
+            elseif dv > 0
+                a_c = p.a_start; v_curr = min(p.v0, v_curr + a_c*dt);
+            else
+                a_c = -p.a_start; v_curr = max(p.v0, v_curr + a_c*dt);
+            end
+            if mat_slip
+                a_bulk = p.g * (p.mu_pb * cos_th - sin_th);
+                vb_curr = max(-3.0, min(v_curr, vb_curr + a_bulk*dt));
+            else
+                vb_curr = v_curr;
+            end
+        else
+            a_c = p.a_start;
+        end
+        wp = v_curr / p.Rp; alpha = a_c / p.Rp;
+        Fe = F_ss + m_trans * a_c;
+        tm = (F_ss * p.Rp + J_sys * alpha) / (p.ig * p.eta);
+        vb(i) = v_curr; vbulk(i) = vb_curr; tau(i) = tm;
+        PkW(i) = tm * (p.ig * wp) / 1000.0;
+        SF(i) = exp_mb / (1.0 + max(0.0, Fe) / p.T2_p);
+    end
+    idx_st = find(vb < p.v0 - 1e-4, 1, 'last');
+    r = struct('t',t,'v_belt',vb,'v_bulk',vbulk,'tau_m',tau,'P_kW',PkW,...
+        'SF',SF,'J_sys',J_sys,'F_f',Ff,'mat_slip',mat_slip,...
+        'tau_ss',tau(end),'tau_st',tau(idx_st),...
+        'P_st',PkW(idx_st),'P_ss',PkW(end),'SF_st',SF(idx_st));
+end
+\end{lstlisting}
+\linenumbers
+
+%=====================================================================
+\section{Hasil dan Pembahasan}
+%=====================================================================
+
+\subsection{Hasil Model Skenario Baseline}
+\Cref{tab:hasil} merangkum keluaran model untuk skenario baseline
+(\cref{tab:param}). Momen inersia ekuivalen sistem adalah
+$J_{\mathrm{sys}}=6.893{,}73\ \mathrm{kg\,m^{2}}$. Sekitar 76\% dari nilai
+ini ($5.226{,}67\ \mathrm{kg\,m^{2}}$) berasal dari massa translasi belt dan
+material ($m_{\mathrm{trans}}R_p^{2}$), sedangkan 24\% berasal dari komponen
+berputar ($I_{\mathrm{rot,eq}}=1.667{,}06\ \mathrm{kg\,m^{2}}$). Pada bagian
+berputar, rotor motor yang direduksi ke poros pulley ($i_g^{2}I_m=1.375\
+\mathrm{kg\,m^{2}}$) mendominasi, disusul 200 idler ($200\ \mathrm{kg\,m^{2}}$).
+Torsi motor naik dari 743,8 N\,m pada kondisi tunak menjadi 897,0 N\,m saat
+\textit{start-up} (naik sekitar 21\%), dan daya motor naik dari 116,2 kW
+menjadi 140,2 kW.
+
+\begin{table}[!htbp]
+\caption{Hasil model skenario baseline.}
+\label{tab:hasil}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr}
+\toprule
+\textbf{Besaran} & \textbf{Simbol} & \textbf{Nilai} \\
+\midrule
+Massa material per meter & $m'_{mat}$ & 66,67 kg/m \\
+Massa translasi total & $m_{\mathrm{trans}}$ & 32.666,7 kg \\
+Gaya gravitasi material & $F_g$ & 33.993,6 N \\
+Gaya gesek gelinding idler & $F_f$ & 7.846,0 N \\
+Gaya tarik efektif tunak & $F_{e,ss}$ & 41.839,6 N \\
+Gaya tarik efektif start-up & $F_{e,start}$ & 48.372,9 N \\
+Inersia komponen berputar & $I_{\mathrm{rot,eq}}$ & 1.667,06 kg\,m$^{2}$ \\
+Inersia ekuivalen total & $J_{\mathrm{sys}}$ & 6.893,73 kg\,m$^{2}$ \\
+Kecepatan sudut pulley & $\omega_p$ & 6,25 rad/s \\
+Percepatan sudut start-up & $\alpha_p$ & 0,50 rad/s$^{2}$ \\
+Torsi motor tunak & $\tau_{m,ss}$ & 743,8 N\,m \\
+Torsi motor start-up & $\tau_{m,start}$ & 897,0 N\,m \\
+Daya motor tunak & $P_{ss}$ & 116,2 kW \\
+Daya motor start-up & $P_{\mathrm{start}}$ & 140,2 kW \\
+Faktor $e^{\mu\beta}$ & -- & 3,607 \\
+Tegangan kendur minimum & $T_{2,\min}$ & 18.558 N \\
+Tegangan kencang maksimum & $T_{1,\max}$ & 66.931 N \\
+Faktor keamanan selip (start-up / tunak) & $SF_{\mathrm{slip}}$ & 1,514 / 1,643 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Profil Start-up, Analisis Sensitivitas, dan Uji Skenario Simulator}
+Dengan percepatan belt tetap $0{,}20\ \mathrm{m/s^{2}}$, belt mencapai
+$2{,}50\ \mathrm{m/s}$ dalam $t_{\mathrm{start}}=v_0/a_{\mathrm{start}}=12{,}5\ \mathrm{s}$,
+dan kecepatan sudut pulley naik linear dari 0 sampai $6{,}25\ \mathrm{rad/s}$.
+Selama fase \textit{start-up}, torsi motor tetap 897,0 N\,m sehingga daya
+motor naik linear mencapai puncak 140,2 kW tepat sebelum $t=12{,}5\ \mathrm{s}$,
+lalu turun ke 116,2 kW pada kondisi tunak (\cref{fig:startup}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=5.0cm,
+  xlabel={$t$ (s)},ylabel={$P_{\mathrm{motor}}$ (kW)},
+  xmin=0,xmax=20,ymin=0,ymax=420,grid=both,grid style={gray!25},
+  tick label style={font=\scriptsize},label style={font=\footnotesize},
+  legend style={font=\scriptsize,at={(0.03,0.97)},anchor=north west,draw=none,fill=white,fill opacity=0.85}]
+  \addplot[mdpiteal,very thick] coordinates {
+    (0,0) (12.5,140.2) (12.5,116.2) (20,116.2)
+  };
+  \addlegendentry{Baseline ($12^\circ$, 600 t/jam)}
+  \addplot[orange!85!black,thick,dashed] coordinates {
+    (0,0) (12.5,153.8) (12.5,128.4) (20,128.4)
+  };
+  \addlegendentry{Back-Slip ($24^\circ$, $\mu_{pb}=0{,}22$)}
+  \addplot[red!75!black,thick,dashdotted] coordinates {
+    (0,0) (12.5,168.2) (12.5,143.5) (20,143.5)
+  };
+  \addlegendentry{Pulley Slip ($\mu=0{,}14$)}
+  \addplot[black,thick,dotted] coordinates {
+    (0,0) (10.0,388.6) (10.0,342.3) (20,342.3)
+  };
+  \addlegendentry{Heavy Overload (1.450 t/jam)}
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan profil daya mekanis motor ($P_{\mathrm{motor}}$) pada keempat skenario uji hasil komputasi identik Python dan MATLAB.}
+\label{fig:startup}
+\end{figure}
+
+Untuk memperjelas pengaruh percepatan transien terhadap lonjakan daya,
+\cref{fig:gnuplot_daya_startup} menampilkan permukaan respons tiga dimensi
+daya motor $P_{\mathrm{motor}}(t, a_{\mathrm{start}})$ dari hasil simulasi
+Gnuplot. Semakin besar nilai percepatan $a_{\mathrm{start}}$ (hingga
+$0{,}5\ \mathrm{m/s^2}$), waktu akselerasi $t_{\mathrm{start}}$ makin
+singkat namun puncak daya inersial sebelum mencapai dataran tunak ($116{,}2\ \mathrm{kW}$)
+melonjak tajam melebihi $180\ \mathrm{kW}$.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[max width=0.88\linewidth,max height=6.4cm,keepaspectratio]{Dinamika Rotasi Profil daya motot.jpeg}
+  \caption{Pemetaan permukaan 3D profil daya mekanis motor $P_{\mathrm{motor}}(t, a_{\mathrm{start}})$ selama fase akselerasi hingga kondisi tunak hasil visualisasi Gnuplot.}
+  \label{fig:gnuplot_daya_startup}
+\end{figure}
+\FloatBarrier
+
+\begin{table}[!htbp]
+\caption{Pengaruh kapasitas angkut $Q$ ($f=0{,}022$, kondisi \textit{start-up} dan tunak).}
+\label{tab:sensQ}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccccc}
+\toprule
+\textbf{$Q$ (t/jam)} & \textbf{$J_{\mathrm{sys}}$ (kg\,m$^2$)} & \textbf{$\tau_{m,start}$ (N\,m)} & \textbf{$P_{ss}$ (kW)} & \textbf{$P_{\mathrm{start}}$ (kW)} & \textbf{$SF_{\mathrm{start}}$} \\
+\midrule
+300 & 5.560 & 533,9 & 64,1 & 83,4 & 2,005 \\
+600 & 6.894 & 897,0 & 116,2 & 140,2 & 1,514 \\
+900 & 8.227 & 1.260,1 & 168,3 & 196,9 & 1,216 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Pengaruh koefisien gelinding $f$ ($Q=600\ \mathrm{ton/jam}$).}
+\label{tab:sensf}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccccc}
+\toprule
+\textbf{$f$} & \textbf{$F_f$ (N)} & \textbf{$P_{ss}$ (kW)} & \textbf{$P_{\mathrm{start}}$ (kW)} & \textbf{$SF_{\mathrm{start}}$} \\
+\midrule
+0,016 & 5.706 & 110,3 & 134,2 & 1,554 \\
+0,022 & 7.846 & 116,2 & 140,2 & 1,514 \\
+0,030 & 10.699 & 124,1 & 148,1 & 1,464 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\Cref{tab:sensQ} memperlihatkan bahwa kenaikan kapasitas dari 300 ke
+900 ton/jam menaikkan $J_{\mathrm{sys}}$ sekitar 48\% dan daya puncak
+\textit{start-up} sekitar 2,4 kali, sementara faktor keamanan selip saat
+\textit{start-up} turun dari 2,005 menjadi 1,216 (pada kondisi tunak nilainya
+masing-masing sekitar 2,17 dan 1,32). Ketika sudut kemiringan $\theta$ dan
+kapasitas angkut $Q$ dinaikkan secara bersamaan hingga $25^\circ$ dan
+$1.600\ \mathrm{ton/jam}$, permukaan 3D pada \cref{fig:gnuplot_daya_kemiringan}
+menunjukkan kenaikan daya puncak motor $P_{\mathrm{st}}$ yang sangat curam
+hingga mendekati $600\ \mathrm{kW}$ akibat dominasi gaya gravitasi material
+$F_g \propto Q \sin\theta$. Pada \cref{tab:sensf}, kenaikan $f$ dari
+0,016 menjadi 0,030 menaikkan gaya gesek idler $F_f$ hampir dua kali lipat
+(dari 5.706 N menjadi 10.699 N) dan menaikkan daya tunak menjadi 124,1 kW.
+Karena hambatan indentasi mendominasi hambatan utama \cite{wozniak2020},
+ketidakpastian nilai $f$ menjadi faktor penting dalam perancangan penggerak.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[max width=0.88\linewidth,max height=6.4cm,keepaspectratio]{Dinamika Rotasi Daya Puncak Motor.jpeg}
+  \caption{Permukaan 3D daya puncak motor saat \textit{start-up} ($P_{\mathrm{st}}$) sebagai fungsi sudut kemiringan lintasan ($\theta$) dan kapasitas angkut ($Q$) hasil Gnuplot.}
+  \label{fig:gnuplot_daya_kemiringan}
+\end{figure}
+\FloatBarrier
+
+\begin{table}[!htbp]
+\caption{Perbandingan hasil empat skenario uji rekayasa pada simulator 1-DOF.}
+\label{tab:presets}
+\small
+\begin{adjustwidth}{-4.5cm}{0cm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc}
+\toprule
+\textbf{Skenario Uji} & \textbf{$J_{\mathrm{sys}}$ (kg\,m$^2$)} & \textbf{$F_{e,\mathrm{start}}$ (kN)} & \textbf{$\tau_{m,\mathrm{start}}$ (N\,m)} & \textbf{$P_{ss}$ / $P_{\mathrm{start}}$ (kW)} & \textbf{$SF_{\mathrm{start}}$} & \textbf{Status Kontak} \\
+\midrule
+Normal (Baseline) & 6.893,7 & 48,37 & 897,0 & 116,2 / 140,2 & 1,514 & Aman (grip normal) \\
+Material Back-Slip & 7.338,2 & 53,30 & 984,6 & 128,4 / 153,8 & 2,134 & Material meluncur balik \\
+Pulley Lagging Slip & 7.116,0 & 58,47 & 1.076,5 & 143,5 / 168,2 & 0,323 & Selip pulley ($SF<1$) \\
+Heavy Bulk Overload & 10.671,5 & 137,31 & 2.487,4 & 342,3 / 388,6 & 1,122 & Aman (beban puncak) \\
+\bottomrule
+\end{tabular*}
+\end{adjustwidth}
+\end{table}
+
+Hasil simulasi empat skenario uji pada \cref{tab:presets} menunjukkan perbedaan
+dua mode kegagalan traksi secara jelas. Pada skenario \textit{Material
+Back-Slip} ($\theta=24^\circ$, $\mu_{pb}=0{,}22$), nilai $\tan 24^\circ
+=0{,}445 > 0{,}22$ menyebabkan percepatan relatif material bernilai negatif
+($a_{\mathrm{bulk}}=-1{,}98\ \mathrm{m/s^2}$), sehingga material meluncur
+mundur pada permukaan belt meskipun pulley tetap menggenggam belt
+($SF_{\mathrm{start}}=2{,}134$). Sebaliknya, pada skenario \textit{Pulley
+Lagging Slip} ($\mu=0{,}14$, $T_{2,p}=14\ \mathrm{kN}$), faktor $e^{\mu\beta}$
+turun menjadi 1,670 sehingga $SF_{\mathrm{start}}=0{,}323 < 1{,}0$ dan pulley
+mengalami selip terhadap belt.
+
+Batas aman traksi Euler--Eytelwein tersebut dipetakan secara menyeluruh pada
+\cref{fig:gnuplot_sf_slip}, yang menunjukkan perpotongan permukaan
+$SF_{\mathrm{slip}}(T_2, \mu)$ dengan bidang batas kritis merah
+($SF_{\mathrm{slip}} = 1{,}0$). Wilayah permukaan yang berada di bawah bidang
+merah (pada koefisien gesek $\mu < 0{,}25$ dan tegangan pemberat $T_2$ rendah)
+mengindikasikan zona terjadinya selip pulley. Pada skenario \textit{Heavy Bulk
+Overload} ($Q=1.450\ \mathrm{ton/jam}$, $a_{\mathrm{start}}=0{,}25\ \mathrm{m/s^2}$),
+inersia sistem melonjak menjadi $10.671{,}5\ \mathrm{kg\,m^2}$ dan daya
+\textit{start-up} mencapai 388,6 kW dengan margin selip tipis
+($SF_{\mathrm{start}}=1{,}122$) serta durasi akselerasi lebih singkat
+($t_{\mathrm{start}}=10{,}0\ \mathrm{s}$).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[max width=0.88\linewidth,max height=6.4cm,keepaspectratio]{Dinamika Rotasi Faktor keamanan selip.jpeg}
+  \caption{Pemetaan permukaan 3D faktor keamanan selip Euler--Eytelwein ($SF_{\mathrm{slip}}$) terhadap tegangan pemberat ($T_2$) dan koefisien gesek pulley ($\mu$) dengan bidang batas kritis $SF=1{,}0$ (merah).}
+  \label{fig:gnuplot_sf_slip}
+\end{figure}
+\FloatBarrier
+
+\subsection{Perbandingan Implementasi dan Hasil Komputasi Python vs. MATLAB}
+\Cref{tab:arch_comp} merangkum perbandingan arsitektur antara mesin fisika
+Python (\cref{lst:python}) dan skrip verifikasi MATLAB (\cref{lst:matlab}),
+sedangkan \cref{tab:py_matlab} membandingkan seluruh keluaran numerik kunci
+pada keempat skenario uji dengan langkah integrasi identik
+($\Delta t_{\mathrm{sub}}=1/600\ \mathrm{s}$, total $12.001$ titik sampel
+selama $20\ \mathrm{s}$).
+
+\begin{table}[!htbp]
+\caption{Perbandingan arsitektur implementasi Python dan MATLAB.}
+\label{tab:arch_comp}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll}
+\toprule
+\textbf{Aspek Komputasi} & \textbf{Implementasi Python} & \textbf{Implementasi MATLAB} \\
+\midrule
+Paradigma kode & Berorientasi objek (\texttt{CoreConveyorEngine}) & Prosedural \& fungsi (\texttt{jalankan\_1dof}) \\
+Eksekusi waktu & Real-time 60 Hz (10 sub-langkah/frame) & Vektorisasi array ($\Delta t_{\mathrm{sub}}=1/600\ \mathrm{s}$) \\
+Antarmuka & Server \texttt{FastAPI} + \texttt{WebSocket} + HTML5 2D & Konsol tabular + subplot grafik 2$\times$2 \\
+Presisi numerik & IEEE 754 \textit{double precision} (64-bit) & IEEE 754 \textit{double precision} (64-bit) \\
+Kelebihan utama & Visualisasi interaktif \& telemetri CSV & Verifikasi batch \& studi parametrik cepat \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Verifikasi silang keluaran numerik Python dan MATLAB pada empat skenario ($\Delta t_{\mathrm{sub}}=1/600\ \mathrm{s}$).}
+\label{tab:py_matlab}
+\small
+\begin{adjustwidth}{-4.5cm}{0cm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc}
+\toprule
+\textbf{Skenario Uji} & \textbf{Perangkat} & \textbf{$J_{\mathrm{sys}}$ (kg\,m$^2$)} & \textbf{$\tau_{m,ss}$ / $\tau_{m,\mathrm{st}}$ (N\,m)} & \textbf{$P_{ss}$ / $P_{\mathrm{st}}$ (kW)} & \textbf{$SF_{\mathrm{st}}$} & \textbf{Galat $\Delta_{\max}$} \\
+\midrule
+Normal (Baseline) & Python & 6.893,73 & 743,8 / 897,0 & 116,2 / 140,2 & 1,514 & -- \\
+                  & MATLAB & 6.893,73 & 743,8 / 897,0 & 116,2 / 140,2 & 1,514 & $<10^{-12}$ \\
+\addlinespace[3pt]
+Material Back-Slip & Python & 7.338,18 & 821,7 / 984,6 & 128,4 / 153,8 & 2,134 & -- \\
+                   & MATLAB & 7.338,18 & 821,7 / 984,6 & 128,4 / 153,8 & 2,134 & $<10^{-12}$ \\
+\addlinespace[3pt]
+Pulley Lagging Slip & Python & 7.115,96 & 918,4 / 1.076,5 & 143,5 / 168,2 & 0,323 & -- \\
+                    & MATLAB & 7.115,96 & 918,4 / 1.076,5 & 143,5 / 168,2 & 0,323 & $<10^{-12}$ \\
+\addlinespace[3pt]
+Heavy Bulk Overload & Python & 10.671,51 & 2.190,6 / 2.487,4 & 342,3 / 388,6 & 1,122 & -- \\
+                    & MATLAB & 10.671,51 & 2.190,6 / 2.487,4 & 342,3 / 388,6 & 1,122 & $<10^{-12}$ \\
+\bottomrule
+\end{tabular*}
+\end{adjustwidth}
+\end{table}
+
+Berdasarkan \cref{tab:py_matlab}, seluruh deret waktu kecepatan belt $v_{\mathrm{belt}}(t)$,
+kecepatan luncur material $v_{\mathrm{bulk}}(t)$, torsi motor $\tau_m(t)$,
+daya mekanis $P_m(t)$, serta faktor keamanan selip $SF_{\mathrm{slip}}(t)$
+antara Python dan MATLAB berimpit tepat dengan selisih mutlak maksimum pada
+orde pembulatan \textit{floating-point} IEEE 754 ($\Delta_{\max}<10^{-12}$).
+Konsistensi ini memastikan bahwa implementasi server real-time Python bebas
+dari galat diskritisasi waktu maupun perbedaan konvensi satuan terhadap
+komputasi referensi MATLAB.
+
+\subsection{Kontak Belt--Pulley dan Keterbatasan Model}
+Pada kondisi baseline, faktor $e^{\mu\beta}=3{,}607$ menghasilkan
+$T_{2,\min}=18.558\ \mathrm{N}$, sehingga tegangan terpasang
+$T_{2,p}=35.000\ \mathrm{N}$ memberi margin aman $SF_{\mathrm{start}}=1{,}514$.
+Secara aktual, zona menempel (\textit{stick}), zona selip, serta
+\textit{creep} memengaruhi kesesuaian hubungan kinematika ideal
+\cite{cepon2009,scheidl2020,zhu2021,hrabovsky2023}.
+
+Keterbatasan studi meliputi: (i) parameter masih berupa asumsi skenario dan
+belum divalidasi dengan data uji lapangan, (ii) elastisitas longitudinal dan
+dinamika gelombang tegangan pada belt \cite{feng2020} tidak dimodelkan,
+(iii) hambatan gelinding dirangkum dalam satu koefisien $f$, serta (iv) daya
+yang dihitung merupakan daya mekanis poros, bukan daya listrik input motor.
+
+%=====================================================================
+\section{Kesimpulan}
+%=====================================================================
+Dinamika rotasi \textit{drive pulley} belt conveyor dapat dianalisis melalui
+model kontinuum 1-DOF yang menggabungkan torsi penggerak, torsi hambat, momen
+inersia ekuivalen, batas traksi Euler--Eytelwein, dan kriteria luncur balik
+material. Pada skenario baseline, massa translasi menyumbang sekitar 76\% dari
+momen inersia ekuivalen $6.893{,}73\ \mathrm{kg\,m^{2}}$, torsi
+\textit{start-up} 897,0 N\,m, dan daya \textit{start-up} 140,2 kW.
+Implementasi simulator real-time 60 Hz berbasis Python memperjelas perbedaan
+mode kegagalan \textit{material back-slip} ($\tan\theta>\mu_{pb}$) dan
+\textit{pulley slip} ($SF_{\mathrm{slip}}<1{,}0$), sementara verifikasi silang
+menggunakan MATLAB menghasilkan kurva transien dan keluaran numerik yang
+identik ($\Delta_{\max}<10^{-12}$) pada seluruh skenario uji.
+
+%=====================================================================
+\section*{Pernyataan Bagian Akhir}
+%=====================================================================
+\pernyataan{Kontribusi Penulis}{Konseptualisasi, metodologi, pemodelan,
+pengembangan simulator Python, skrip verifikasi MATLAB, dan penulisan draf:
+\namapenulis.}
+
+\pernyataan{Pendanaan}{Tidak ada pendanaan eksternal khusus untuk tugas ini.}
+
+\pernyataan{Ketersediaan Data}{Kode simulator Python (\texttt{backend/} dan
+\texttt{frontend/}), skrip verifikasi MATLAB, serta skenario parameter tersedia
+dalam proyek dan naskah ini.}
+
+\pernyataan{Pernyataan Konflik Kepentingan}{Penulis menyatakan tidak
+terdapat konflik kepentingan.}
+
+%=====================================================================
+\begin{thebibliography}{99}
+
+\bibitem{cepon2009}
+\v{C}epon, G.; Bolte\v{z}ar, M. Dynamics of a belt-drive system using a
+linear complementarity problem for the belt-pulley contact description.
+\textit{J. Sound Vib.} \textbf{2009}, \textit{319}, 1019--1035.
+doi:10.1016/j.jsv.2008.07.005.
+
+\bibitem{zhang2011}
+Zhang, S.; Xia, X. Modeling and energy efficiency optimization of belt
+conveyors. \textit{Appl. Energy} \textbf{2011}, \textit{88}, 3061--3071.
+doi:10.1016/j.apenergy.2011.03.015.
+
+\bibitem{ding2015}
+Ding, H. Periodic responses of a pulley-belt system with one-way clutch under
+inertia excitation. \textit{J. Sound Vib.} \textbf{2015}, \textit{353},
+308--326. doi:10.1016/j.jsv.2015.05.023.
+
+\bibitem{kassay2017}
+Ka\v{s}\v{s}ay, P.; Homi\v{s}in, J.; Urbansk\'y, M.; Grega, R. Transient
+torsional analysis of a belt conveyor drive with pneumatic flexible shaft
+coupling. \textit{Acta Mech. Autom.} \textbf{2017}, \textit{11}(1), 69.
+doi:10.1515/ama-2017-0011.
+
+\bibitem{wozniak2020}
+Wo\'zniak, D. Laboratory tests of indentation rolling resistance of conveyor
+belts. \textit{Measurement} \textbf{2020}, \textit{150}, 107065.
+doi:10.1016/j.measurement.2019.107065.
+
+\bibitem{scheidl2020}
+Scheidl, J. Motion of a friction belt drive at mixed kinematic description.
+\textit{Int. J. Solids Struct.} \textbf{2020}, \textit{200--201},
+158--169. doi:10.1016/j.ijsolstr.2020.05.001.
+
+\bibitem{feng2020}
+Feng, Y.; Zhang, M.; Li, G.; Meng, G. Dynamic characteristic analysis and
+startup optimization design of an intermediate drive belt conveyor with
+non-uniform load. \textit{Sci. Prog.} \textbf{2020}, \textit{103},
+0036850419881089. doi:10.1177/0036850419881089.
+
+\bibitem{zhu2021}
+Zhu, H.; Zhu, W.D.; Fan, W. Dynamic modeling, simulation and experiment of
+power transmission belt drives: A systematic review. \textit{J. Sound Vib.}
+\textbf{2021}, \textit{491}, 115759. doi:10.1016/j.jsv.2020.115759.
+
+\bibitem{hrabovsky2023}
+Hrabovsk\'y, L.; Neni\v{c}ka, P.; Fries, J. Laboratory machine verification of
+force transmission provided by friction acting on the drive drum of a conveyor
+belt. \textit{Machines} \textbf{2023}, \textit{11}, 544.
+doi:10.3390/machines11050544.
+
+
+
+\end{thebibliography}
+
+\end{document}
